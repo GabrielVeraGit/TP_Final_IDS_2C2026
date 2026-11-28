@@ -1,0 +1,68 @@
+
+{% extends "base.html" %}
+
+{% block titulo %}Administrar sedes{% endblock %}
+
+{% block contenido %}
+
+<section class="contenedor">
+    <h1>Administración de sedes</h1>
+
+    <div class="caja">
+        <h2>Agregar sede</h2>
+
+        <form class="formulario"
+              method="POST"
+              action="{{ url_for('admin_sedes_bp.crear_sede') }}">
+
+            <label>
+                Nombre
+                <input type="text" name="nombre"
+                       maxlength="50" required>
+            </label>
+
+            <label>
+                Dirección
+                <input type="text" name="direccion"
+                       maxlength="100" required>
+            </label>
+
+            <button type="submit">Agregar sede</button>
+        </form>
+    </div>
+
+    <div class="caja">
+        <h2>Listado de sedes</h2>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Nombre</th>
+                    <th>Dirección</th>
+                    <th>Acciones</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for sede in sedes %}
+                <tr>
+                    <td>{{ sede.id_sede }}</td>
+                    <td>{{ sede.nombre }}</td>
+                    <td>{{ sede.direccion }}</td>
+                    <td>
+                        <span>Editar</span>
+                        <span>Eliminar</span>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="4">No hay sedes registradas.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+{% endblock %}
