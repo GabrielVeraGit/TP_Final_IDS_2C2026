@@ -1,0 +1,31 @@
+
+{% extends "base.html" %}
+
+{% block titulo %}Eliminar sede{% endblock %}
+
+{% block contenido %}
+
+<section class="contenedor">
+    <h1>Eliminar sede</h1>
+
+    <div class="caja">
+        <h2>¿Estás seguro de que querés eliminar esta sede?</h2>
+
+        <p><strong>Nombre:</strong> {{ sede.nombre }}</p>
+        <p><strong>Dirección:</strong> {{ sede.direccion }}</p>
+
+        <p>Esta acción no se puede deshacer.</p>
+
+        <form method="POST"
+              action="{{ url_for('admin_sedes_bp.eliminar_sede', id_sede=sede.id_sede) }}">
+
+            <button type="submit">Confirmar eliminación</button>
+
+            <a href="{{ url_for('admin_sedes_bp.listar_sedes') }}">
+                Cancelar
+            </a>
+        </form>
+    </div>
+</section>
+
+{% endblock %}

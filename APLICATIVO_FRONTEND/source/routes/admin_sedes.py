@@ -52,3 +52,53 @@ def editar_sede(id_sede):
 
     return redirect(url_for("admin_sedes_bp.listar_sedes"))
 
+
+@admin_sedes_bp.route("/admin/sedes/<int:id_sede>/editar", methods=["GET"])
+def formulario_editar_sede(id_sede):
+    acceso = utils.verificar_sesion("admin")
+    if acceso:
+        return acceso
+
+    error, sede, codigo = utils.llamar("GET", f"/sedes/{id_sede}")
+
+    if error:
+        return utils.manejar_error(
+            sede, codigo, url_for("admin_sedes_bp.listar_sedes")
+        )
+
+    return render_template("admin_sede_editar.html", sede=sede, seccion="admin")
+
+
+@admin_sedes_bp.route("/admin/sedes/<int:id_sede>/eliminar", methods=["GET"])
+def confirmar_eliminar_sede(id_sede):
+    acceso = utils.verificar_sesion("admin")
+    if acceso:
+        return acceso
+
+    error, sede, codigo = utils.llamar("GET", f"/sedes/{id_sede}")
+
+    if error:
+        return utils.manejar_error(
+            sede, codigo, url_for("admin_sedes_bp.listar_sedes")
+        )
+
+    return render_template("admin_sede_eliminar.html", sede=sede, seccion="admin")
+
+
+@admin_sedes_bp.route("/admin/sedes/<int:id_sede>/eliminar", methods=["POST"])
+def eliminar_sede(id_sede):
+    acceso = utils.verificar_sesion("admin")
+    if acceso:
+        return acceso
+
+    error, resultado, codigo = utils.llamar("DELETE", f"/sedes/{id_sede}")
+
+    if error:
+        return utils.manejar_error(
+            resultado, codigo, url_for("admin_sedes_bp.listar_sedes")
+        )
+
+    flash(resultado["message"], "ok")
+
+    return redirect(url_for("admin_sedes_bp.listar_sedes"))
+

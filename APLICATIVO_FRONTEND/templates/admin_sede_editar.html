@@ -1,0 +1,43 @@
+
+{% extends "base.html" %}
+
+{% block titulo %}Editar sede{% endblock %}
+
+{% block contenido %}
+
+<section class="contenedor">
+    <h1>Editar sede</h1>
+
+    <div class="caja">
+        <form class="formulario"
+              method="POST"
+              action="{{ url_for('admin_sedes_bp.editar_sede', id_sede=sede.id_sede) }}">
+
+            <label>
+                Nombre
+                <input type="text"
+                       name="nombre"
+                       value="{{ sede.nombre }}"
+                       maxlength="50"
+                       required>
+            </label>
+
+            <label>
+                Dirección
+                <input type="text"
+                       name="direccion"
+                       value="{{ sede.direccion }}"
+                       maxlength="100"
+                       required>
+            </label>
+
+            <button type="submit">Guardar cambios</button>
+
+            <a href="{{ url_for('admin_sedes_bp.listar_sedes') }}">
+                Cancelar
+            </a>
+        </form>
+    </div>
+</section>
+
+{% endblock %}

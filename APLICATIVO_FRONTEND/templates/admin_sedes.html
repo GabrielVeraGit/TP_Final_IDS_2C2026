@@ -50,10 +50,15 @@
                     <td>{{ sede.id_sede }}</td>
                     <td>{{ sede.nombre }}</td>
                     <td>{{ sede.direccion }}</td>
+                    
                     <td>
-                        <span>Editar</span>
-                        <span>Eliminar</span>
+                        <a href="{{ url_for('admin_sedes_bp.formulario_editar_sede', id_sede=sede.id_sede) }}">
+                            Editar
+                        <a href="{{ url_for('admin_sedes_bp.confirmar_eliminar_sede', id_sede=sede.id_sede) }}">
+                            Eliminar
+                        </a>
                     </td>
+
                 </tr>
                 {% else %}
                 <tr>
