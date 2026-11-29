@@ -2,12 +2,15 @@ from flask import Blueprint, render_template, request, redirect, url_for, sessio
 from source import API
 from source import utils
 
+def obtener_id_peli(registros:list):
+    return registros["id_pelicula"]
+
 backoffice_bp = Blueprint("backoffice_bp", __name__)
 
 
 @backoffice_bp.route("/backoffice", methods=["GET"])
 def backoffice():
-    return render_template('backoffice.html')
+    return render_template('backoff/backoffice.html')
 
 
 @backoffice_bp.route("/backoffice/agregar_pelicula", methods=["GET", "POST"])
@@ -18,7 +21,7 @@ def agregar_pelicula():
     
     peli_a_agregar={}
     if request.method == "POST":
-        peli_a_agregar["titulo"]=request.form.get("titulo")
+        peli_a_agregar["titulo"]=request.form.get("titulo")#form tipo post
         peli_a_agregar["anio"]=request.form.get("anio")
         peli_a_agregar["disponible_desde"]=request.form.get("disponible_desde")
         peli_a_agregar["disponible_hasta"]=f"{request.form.get("disponible_hasta")} 23:59:59"
@@ -27,7 +30,7 @@ def agregar_pelicula():
         if error:
             return utils.manejar_error(respuesta, codigo, url_for('backoffice_bp.agregar_pelicula'))
         flash(f"Pelicula {peli_a_agregar["titulo"]} ({peli_a_agregar["anio"]}) fue agregada, EXITO!")
-        return render_template('agregar_pelicula.html')
+        return render_template('backoff/agregar_pelicula.html')
 
     
     descripcion_pelicula=request.args.get("descripcion_pelicula", None)#form tipo get
@@ -35,6 +38,34 @@ def agregar_pelicula():
         error, respuesta, codigo = utils.llamar("GET", "/buscar_pelicula",datos={"descripcion":descripcion_pelicula})
         if error:
             return utils.manejar_error(respuesta, codigo, url_for('backoffice_bp.agregar_pelicula'))
-        return render_template('agregar_pelicula.html', pelicula=respuesta )
+        return render_template('backoff/agregar_pelicula.html', pelicula=respuesta )    
     else:
-        return render_template('agregar_pelicula.html')
+        return render_template('backoff/agregar_pelicula.html')
+
+
+@backoffice_bp.route("/backoffice/disponibilidad_pelicula", methods=["GET", "POST"])
+def disponibilidad_pelicula():
+    acceso = utils.verificar_sesion("admin")
+    if acceso:
+        return acceso
+    
+    if request.method == "POST":
+        peli_cambios={}
+        peli_cambios["id_pelicula"]=request.form.get("id_pelicula")#form tipo post
+        peli_cambios["disponible_desde"]=request.form.get("disponible_desde")
+        peli_cambios["disponible_hasta"]=f"{request.form.get("disponible_hasta")} 23:59:59"
+
+        error, resultado, codigo = utils.llamar("PUT", f"/peliculas/{peli_cambios["id_pelicula"]}", datos=peli_cambios)
+        if error:
+            return utils.manejar_error(resultado, codigo, url_for('backoffice_bp.disponibilidad_pelicula'))
+        
+        flash("Cambio de disponibilidad EXITO!")
+        return redirect(url_for('backoffice_bp.disponibilidad_pelicula'))
+    else:
+        error, registro_peliculas, codigo = utils.llamar("GET", f"/peliculas")
+        if error:
+            return utils.manejar_error(registro_peliculas, codigo, url_for('backoffice_bp.disponibilidad_pelicula'))
+        registro_peliculas.sort(key=obtener_id_peli)
+        return render_template('backoff/disponibilidad_pelicula.html', peliculas=registro_peliculas)
+
+    
