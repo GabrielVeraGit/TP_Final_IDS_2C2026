@@ -7,6 +7,7 @@ from source.routes.users import user_bp
 from source.routes.peliculas import pelicula_bp
 from source.routes.reservas import reserva_bp
 from source.routes.admin_sedes import admin_sedes_bp
+from source.routes.admin_salas import admin_salas_bp
 #from source.admin import admin_bp
 #saquen el # cuando hayan creado el archivo y su bp!
 
@@ -19,6 +20,7 @@ app.register_blueprint(user_bp, url_prefix="/cine_paradiso")
 app.register_blueprint(pelicula_bp, url_prefix="/cine_paradiso")
 app.register_blueprint(reserva_bp, url_prefix="/cine_paradiso")
 app.register_blueprint(admin_sedes_bp, url_prefix="/cine_paradiso")
+app.register_blueprint(admin_salas_bp, url_prefix="/cine_paradiso")
 
 #lo mismo aca
 app.add_template_filter(formato.filtro_fecha, "fecha")
