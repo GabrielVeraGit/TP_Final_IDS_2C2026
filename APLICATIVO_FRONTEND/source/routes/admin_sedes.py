@@ -16,7 +16,7 @@ def listar_sedes():
     if error:
         return utils.manejar_error(sedes, codigo, url_for("index"))
 
-    return render_template("admin_sedes.html", sedes=sedes, seccion="admin")
+    return render_template("admin_sedes.html", sedes=sedes, seccion="backoffice")
 
 
 @admin_sedes_bp.route("/admin/sedes/crear", methods=["POST"])
@@ -66,7 +66,7 @@ def formulario_editar_sede(id_sede):
             sede, codigo, url_for("admin_sedes_bp.listar_sedes")
         )
 
-    return render_template("admin_sede_editar.html", sede=sede, seccion="admin")
+    return render_template("admin_sede_editar.html", sede=sede, seccion="backoffice")
 
 
 @admin_sedes_bp.route("/admin/sedes/<int:id_sede>/eliminar", methods=["GET"])
@@ -82,7 +82,7 @@ def confirmar_eliminar_sede(id_sede):
             sede, codigo, url_for("admin_sedes_bp.listar_sedes")
         )
 
-    return render_template("admin_sede_eliminar.html", sede=sede, seccion="admin")
+    return render_template("admin_sede_eliminar.html", sede=sede, seccion="backoffice")
 
 
 @admin_sedes_bp.route("/admin/sedes/<int:id_sede>/eliminar", methods=["POST"])

@@ -1,15 +1,16 @@
+
 from flask import Blueprint, render_template, request, redirect, url_for, session, flash
 from source import API
 from source import utils
 
 user_bp = Blueprint("user_bp", __name__)
 
-#usuarios 
+#usuarios
 @user_bp.route("/registro", methods=["GET", "POST"])
 def registro():
     if request.method == "GET":
         return render_template("registro.html")
-    
+
     datos = utils.tomar_campos(request.form, ("nombre", "apellido", "email", "password"))
     datos["password"]=request.form.get("password")
     error, cuerpo, codigo = API.llamar_api("POST", "/user/register", None, datos)
@@ -17,9 +18,10 @@ def registro():
     if error:
         flash(cuerpo, "error")
         return render_template("registro.html")
-    
+
     flash(cuerpo["message"], "ok")
     return redirect(url_for("user_bp.login"))
+
 
 @user_bp.route("/login", methods=["GET", "POST"])
 def login():
@@ -49,6 +51,7 @@ def login():
         return redirect(siguiente)
     return redirect(url_for("index"))
 
+
 @user_bp.route("/logout", methods=["POST"])
 def logout():
     if utils.token_sesion():
@@ -58,15 +61,23 @@ def logout():
     return redirect(url_for("index"))
 
 
-@user_bp.route("/perfil", methods=["GET"])
-def perfil():
-    
-    return redirect(url_for("index"))
-
-@user_bp.route("/admin", methods=["GET"])
-def admin():
+@user_bp.route("/new_admin", methods=["GET", "POST"])
+def new_admin():
     acceso = utils.verificar_sesion("admin")
     if acceso:
         return acceso
 
-    return render_template("admin.html", seccion="admin")
+    request_json = dict()
+    if request.method == "POST":
+        request_json["email"] = session["email"]
+        request_json["password"] = request.form.get("password")
+        request_json["new_email"] = request.form.get("new_email")
+
+        error, respuesta, codigo = utils.llamar("POST", "/emails-admin", request_json)
+        if error:
+            return utils.manejar_error(respuesta, codigo, url_for('user_bp.new_admin'))
+
+        flash(f"Nuevo email admin {request_json['new_email']} registrado!")
+        return redirect(url_for('user_bp.new_admin'))
+    else:
+        return render_template("new_admin.html")

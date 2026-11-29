@@ -26,7 +26,7 @@ def listar_salas():
         "admin_salas.html",
         salas=salas,
         sedes=sedes,
-        seccion="admin"
+        seccion="backoffice"
     )
 
 
@@ -79,7 +79,7 @@ def formulario_editar_sala(id_sala):
         "admin_sala_editar.html",
         sala=sala,
         sedes=sedes,
-        seccion="admin"
+        seccion="backoffice"
     )
 
 
@@ -127,7 +127,7 @@ def confirmar_eliminar_sala(id_sala):
     return render_template(
         "admin_sala_eliminar.html",
         sala=sala,
-        seccion="admin"
+        seccion="backoffice"
     )
 
 
