@@ -65,4 +65,8 @@ def perfil():
 
 @user_bp.route("/admin", methods=["GET"])
 def admin():
-    return redirect(url_for("admin_sedes_bp.listar_sedes"))
+    acceso = utils.verificar_sesion("admin")
+    if acceso:
+        return acceso
+
+    return render_template("admin.html", seccion="admin")
