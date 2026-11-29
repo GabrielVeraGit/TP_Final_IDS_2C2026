@@ -2,14 +2,37 @@
 {% block titulo %}Back Office{% endblock %}
 {% block contenido %}
 
+<section>
+    <h1>Acciones</h1>
+        <div class="caja">
+            <h2>Ingreso Us.</h2>
+            <p class="gris">Registrar ingreso de espectadores y validar entradas</p>
+            <a href="{{ url_for('reserva_bp.usar', qr_id='none') }}" class="boton gris-b">CHECK-IN</a>
+        </div>
+        <div class="caja">
+            <h3>Agregar peliculas</h3>
+            <p class="gris">Cargar nuevos titulos al catálogo</p>
+            <a href="{{ url_for('backoffice_bp.agregar_pelicula') }}" class="boton gris-b">Ir a agregar</a>
+        </div>
+        <div class="caja">
+            <h3>Eliminar pelicula</h3>
+            <p class="gris">Quitar permanentemente una pelicula del sistema</p>
+            <a href="{{ url_for('backoffice_bp.eliminar_pelicula') }}" class="boton gris-b">Ir a eliminar</a>
+        </div>
+        <div class="caja">
+            <h3>Disponibilidad</h3>
+            <p class="gris">Cambia las fechas que estara disponible un titulo</p>
+            <a href="{{ url_for('backoffice_bp.disponibilidad_pelicula') }}" class="boton gris-b">Cambiar fechas</a>
+        </div>
+        
+        <div class="caja">
+            <h2>Nuevo admin</h2>
+            <p class="gris">Otorgar permisos de gestión a otro usuario, a traves de agregar un email de administrador</p>
+            <a href="{{ url_for('backoffice_bp.new_admin') }}" class="boton gris-b">Agregar nuevo email </a>
+        </div>
+        
+</section>
 
-<p >Acciones:</p>
-    <ul>
-        <li><strong><a href="{{ url_for('reserva_bp.usar', qr_id='none') }}">CHECK-IN</a></strong></li>
-        <li><strong><a href="{{url_for('backoffice_bp.new_admin')}}">Agregar nuevo email administrador</a></strong></li>
-        <li><strong><a href="{{ url_for('backoffice_bp.agregar_pelicula') }}">Agregar peliculas</a></strong></li>
-        <li><strong><a href="{{ url_for('backoffice_bp.disponibilidad_pelicula') }}">Cambiar disponibilidad de una pelicula</a></strong></li>
-    </ul>
 
 
 {% endblock %}

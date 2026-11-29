@@ -3,13 +3,14 @@
 {% block contenido %}
 
     {% if peliculas %}
-        <table>
+        <div class="tabla_XY_scroll">
+            <table>
             <thead>
                 <tr>
                     <th>Poster</th>
                     <th>ID</th>
                     <th>Titulo</th>
-                    <th>ANIO</th>
+                    <th>Anio</th>
                     <th>Disp. desde</th>
                     <th>Disp. hasta</th>
                 </tr>
@@ -26,8 +27,11 @@
                     </tr>
                 {% endfor %}
             </tbody>
-        </table>
-         <form action="{{ url_for('backoffice_bp.disponibilidad_pelicula') }}" method="POST">
+            </table>
+        </div>
+        
+        {% block formulario_backoffice_peliculas %}
+            <form action="{{ url_for('backoffice_bp.disponibilidad_pelicula') }}" method="POST">
                 <label>ID pelicula:
                     <input type="number" name="id_pelicula" min="1" required>
                 </label>
@@ -41,8 +45,8 @@
                 </label>
 
                 <button class="verde" type="submit">Confirmar</button>
-        </form>
-
+            </form>
+        {% endblock %}
         <form class="en-linea" action="{{ url_for('backoffice_bp.backoffice') }}" method="GET">
             <button type="submit">Regresar</button>
         </form>

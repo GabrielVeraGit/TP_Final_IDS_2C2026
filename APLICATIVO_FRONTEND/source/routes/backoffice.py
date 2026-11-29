@@ -88,4 +88,25 @@ def disponibilidad_pelicula():
         registro_peliculas.sort(key=obtener_id_peli)
         return render_template('backoff/disponibilidad_pelicula.html', peliculas=registro_peliculas)
 
+
+@backoffice_bp.route("/backoffice/eliminar_pelicula", methods=["GET", "POST"])
+def eliminar_pelicula():
+    acceso = utils.verificar_sesion("admin")
+    if acceso:
+        return acceso
     
+    if request.method == "POST":
+        id_peli_eliminar=request.form.get("id_pelicula")#form tipo post
+
+        error, resultado, codigo = utils.llamar("DELETE", f"/peliculas/{id_peli_eliminar}")
+        if error:
+            return utils.manejar_error(resultado, codigo, url_for('backoffice_bp.eliminar_pelicula'))
+        
+        flash("Pelicula eliminada EXITO!")
+        return redirect(url_for('backoffice_bp.eliminar_pelicula'))
+    else:
+        error, registro_peliculas, codigo = utils.llamar("GET", f"/peliculas")
+        if error:
+            return utils.manejar_error(registro_peliculas, codigo, url_for('backoffice_bp.eliminar_pelicula'))
+        registro_peliculas.sort(key=obtener_id_peli)
+        return render_template('backoff/eliminar_pelicula.html', peliculas=registro_peliculas)
