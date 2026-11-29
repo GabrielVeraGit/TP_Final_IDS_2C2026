@@ -1,0 +1,31 @@
+
+{% extends "base.html" %}
+
+{% block titulo %}Eliminar sala{% endblock %}
+
+{% block contenido %}
+
+<section class="contenedor">
+    <h1>Eliminar sala</h1>
+
+    <div class="caja">
+        <h2>¿Estás seguro de que querés eliminar esta sala?</h2>
+
+        <p><strong>Número:</strong> {{ sala.numero }}</p>
+        <p><strong>Capacidad:</strong> {{ sala.capacidad }}</p>
+
+        <p>Esta acción no se puede deshacer.</p>
+
+        <form method="POST"
+              action="{{ url_for('admin_salas_bp.eliminar_sala', id_sala=sala.id_sala) }}">
+
+            <button type="submit">Confirmar eliminación</button>
+
+            <a href="{{ url_for('admin_salas_bp.listar_salas') }}">
+                Cancelar
+            </a>
+        </form>
+    </div>
+</section>
+
+{% endblock %}

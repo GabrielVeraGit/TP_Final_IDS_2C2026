@@ -82,7 +82,12 @@
                         <a href="{{ url_for('admin_salas_bp.formulario_editar_sala', id_sala=sala.id_sala) }}">
                             Editar
                         </a>
-                        <span>Eliminar</span>
+                        
+
+                        <a href="{{ url_for('admin_salas_bp.confirmar_eliminar_sala', id_sala=sala.id_sala) }}">
+                            Eliminar
+                        </a>
+
                     </td>
 
                 </tr>

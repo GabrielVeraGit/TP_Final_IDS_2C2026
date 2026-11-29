@@ -110,3 +110,41 @@ def editar_sala(id_sala):
 
     return redirect(url_for("admin_salas_bp.listar_salas"))
 
+
+@admin_salas_bp.route("/admin/salas/<int:id_sala>/eliminar", methods=["GET"])
+def confirmar_eliminar_sala(id_sala):
+    acceso = utils.verificar_sesion("admin")
+    if acceso:
+        return acceso
+
+    error, sala, codigo = utils.llamar("GET", f"/salas/{id_sala}")
+
+    if error:
+        return utils.manejar_error(
+            sala, codigo, url_for("admin_salas_bp.listar_salas")
+        )
+
+    return render_template(
+        "admin_sala_eliminar.html",
+        sala=sala,
+        seccion="admin"
+    )
+
+
+@admin_salas_bp.route("/admin/salas/<int:id_sala>/eliminar", methods=["POST"])
+def eliminar_sala(id_sala):
+    acceso = utils.verificar_sesion("admin")
+    if acceso:
+        return acceso
+
+    error, resultado, codigo = utils.llamar("DELETE", f"/salas/{id_sala}")
+
+    if error:
+        return utils.manejar_error(
+            resultado, codigo, url_for("admin_salas_bp.listar_salas")
+        )
+
+    flash(resultado["message"], "ok")
+
+    return redirect(url_for("admin_salas_bp.listar_salas"))
+
