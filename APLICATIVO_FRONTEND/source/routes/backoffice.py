@@ -12,6 +12,26 @@ backoffice_bp = Blueprint("backoffice_bp", __name__)
 def backoffice():
     return render_template('backoff/backoffice.html')
 
+@backoffice_bp.route("/new_admin", methods=["GET", "POST"])
+def new_admin():
+    acceso = utils.verificar_sesion("admin")
+    if acceso:
+        return acceso
+    
+    request_json=dict()
+    if request.method == "POST":
+        request_json["email"]=session["email"]
+        request_json["password"]=request.form.get("password")
+        request_json["new_email"]=request.form.get("new_email")
+        
+        error, respuesta, codigo = utils.llamar("POST", "/emails-admin", request_json)
+        if error:
+            return utils.manejar_error(respuesta, codigo, url_for('backoffice_bp.new_admin'))
+
+        flash(f"Nuevo email admin {request_json["new_email"]} registrado!")
+        return redirect(url_for('backoffice_bp.new_admin'))
+    else:
+        return render_template('backoff/new_admin.html')
 
 @backoffice_bp.route("/backoffice/agregar_pelicula", methods=["GET", "POST"])
 def agregar_pelicula():
