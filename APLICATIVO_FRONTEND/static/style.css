@@ -109,6 +109,8 @@ th { background: #25252f; }
 .reserva { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
 
 /*admin*/
+.accion-editar { color: #3b82f6; margin-right: 20px; }
+.accion-eliminar { color: #ef4444; }
 .menu-admin { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; }
 .menu-admin a { padding: 6px 14px; border: 1px solid var(--borde); border-radius: 6px; color: var(--gris); text-decoration: none; }
 .menu-admin a.activo { background: var(--rojo); border-color: var(--rojo); color: #fff; }

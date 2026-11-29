@@ -57,13 +57,19 @@
                     <td>{{ sede.nombre }}</td>
                     <td>{{ sede.direccion }}</td>
                     
+                    
                     <td>
-                        <a href="{{ url_for('admin_sedes_bp.formulario_editar_sede', id_sede=sede.id_sede) }}">
+                        <a class="accion-editar"
+                        href="{{ url_for('admin_sedes_bp.formulario_editar_sede', id_sede=sede.id_sede) }}">
                             Editar
-                        <a href="{{ url_for('admin_sedes_bp.confirmar_eliminar_sede', id_sede=sede.id_sede) }}">
-                            Eliminar
+                        </a>
+
+                        <a class="accion-eliminar"
+                            href="{{ url_for('admin_sedes_bp.confirmar_eliminar_sede', id_sede=sede.id_sede) }}">
+                                Eliminar
                         </a>
                     </td>
+
 
                 </tr>
                 {% else %}
