@@ -1,0 +1,106 @@
+
+{% extends "base.html" %}
+
+{% block titulo %}Administrar salas{% endblock %}
+
+{% block contenido %}
+
+<section class="contenedor">
+    <h1>Administración de salas</h1>
+
+    <p>
+        
+        <a href="{{ url_for('backoffice_bp.backoffice') }}">Volver al Backoffice</a>
+
+    </p>
+
+    <div class="caja">
+        <h2>Agregar sala</h2>
+
+        <form class="formulario"
+              method="POST"
+              action="{{ url_for('admin_salas_bp.crear_sala') }}">
+
+            <label>
+                Sede
+                <select name="id_sede" required>
+                    <option value="">Seleccionar sede</option>
+
+                    {% for sede in sedes %}
+                    <option value="{{ sede.id_sede }}">
+                        {{ sede.nombre }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </label>
+
+            <label>
+                Numero de sala
+                <input type="text"
+                       name="numero"
+                       maxlength="50"
+                       required>
+            </label>
+
+            <label>
+                Capacidad
+                <input type="number"
+                       name="capacidad"
+                       min="1"
+                       max="1000"
+                       required>
+            </label>
+
+            <button type="submit">Agregar sala</button>
+        </form>
+    </div>
+
+    <div class="caja">
+        <h2>Listado de salas</h2>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Sede</th>
+                    <th>Numero</th>
+                    <th>Capacidad</th>
+                    <th>Acciones</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for sala in salas %}
+                <tr>
+                    <td>{{ sala.id_sala }}</td>
+                    <td>{{ sala.sede }}</td>
+                    <td>{{ sala.numero }}</td>
+                    <td>{{ sala.capacidad }}</td>
+                    
+
+                    
+                    <td>
+                        <a class="accion-editar"
+                            href="{{ url_for('admin_salas_bp.formulario_editar_sala', id_sala=sala.id_sala) }}">
+                                Editar
+                        </a>
+
+                        <a class="accion-eliminar"
+                            href="{{ url_for('admin_salas_bp.confirmar_eliminar_sala', id_sala=sala.id_sala) }}">
+                            Eliminar
+                        </a>
+                    </td>
+
+
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="5">No hay salas registradas.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+{% endblock %}

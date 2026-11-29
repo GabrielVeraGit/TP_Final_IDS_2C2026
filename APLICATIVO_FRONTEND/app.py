@@ -6,6 +6,8 @@ from source.config import SEDES
 from source.routes.users import user_bp
 from source.routes.peliculas import pelicula_bp
 from source.routes.reservas import reserva_bp
+from source.routes.admin_sedes import admin_sedes_bp
+from source.routes.admin_salas import admin_salas_bp
 from source.routes.backoffice import backoffice_bp
 #from source.admin import admin_bp
 #saquen el # cuando hayan creado el archivo y su bp!
@@ -18,6 +20,8 @@ app.secret_key = os.getenv("FRONT_SECRET_KEY", "clave_del_aplicativo_tp")
 app.register_blueprint(user_bp, url_prefix="/cine_paradiso")
 app.register_blueprint(pelicula_bp, url_prefix="/cine_paradiso")
 app.register_blueprint(reserva_bp, url_prefix="/cine_paradiso")
+app.register_blueprint(admin_sedes_bp, url_prefix="/cine_paradiso")
+app.register_blueprint(admin_salas_bp, url_prefix="/cine_paradiso")
 app.register_blueprint(backoffice_bp, url_prefix="/cine_paradiso")
 
 #lo mismo aca
@@ -25,8 +29,6 @@ app.add_template_filter(formato.filtro_fecha, "fecha")
 app.add_template_filter(formato.filtro_dia_corto, "dia_corto")
 app.add_template_filter(formato.filtro_hora, "hora")
 app.add_template_filter(formato.filtro_dinero, "dinero")
-
-
 
 
 @app.route("/cine_paradiso", methods=["GET"])
@@ -53,7 +55,6 @@ def index():
         flash(sedes, "error")
         sedes = []
     return render_template("index.html", peliculas=peliculas, filtros=params, sedes=sedes, generos=generos)
-
 
 
 @app.context_processor

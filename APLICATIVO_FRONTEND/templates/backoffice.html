@@ -1,14 +1,16 @@
+
 {% extends "base.html" %}
 {% block titulo %}Back Office{% endblock %}
 {% block contenido %}
 
-
-<p >Acciones:</p>
-    <ul>
-        <li><strong><a href="{{ url_for('reserva_bp.usar', qr_id='none') }}">CHECK-IN</a></strong></li>
-        <li><strong><a href="{{url_for('user_bp.new_admin')}}">Agregar nuevo email administrador</a></strong></li>
-         <li><strong><a href="{{ url_for('backoffice_bp.agregar_pelicula') }}">Agregar peliculas</a></strong></li>
-    </ul>
+<p>Acciones:</p>
+<ul>
+    <li><strong><a href="{{ url_for('reserva_bp.usar', qr_id='none') }}">CHECK-IN</a></strong></li>
+    <li><strong><a href="{{ url_for('user_bp.new_admin') }}">Agregar nuevo email administrador</a></strong></li>
+    <li><strong><a href="{{ url_for('backoffice_bp.agregar_pelicula') }}">Agregar peliculas</a></strong></li>
+    <li><strong><a href="{{ url_for('admin_sedes_bp.listar_sedes') }}">Administrar sedes</a></strong></li>
+    <li><strong><a href="{{ url_for('admin_salas_bp.listar_salas') }}">Administrar salas</a></strong></li>
+</ul>
 
 <p>Resto de backoffice ...</p>
 
