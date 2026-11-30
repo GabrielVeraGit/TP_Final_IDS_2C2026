@@ -33,6 +33,7 @@ def new_admin():
     else:
         return render_template('backoff/new_admin.html')
 
+# --------------------------------------------------------PELICULAS--------------------------------------------------------
 @backoffice_bp.route("/backoffice/agregar_pelicula", methods=["GET", "POST"])
 def agregar_pelicula():
     acceso = utils.verificar_sesion("admin")
@@ -110,3 +111,36 @@ def eliminar_pelicula():
             return utils.manejar_error(registro_peliculas, codigo, url_for('backoffice_bp.eliminar_pelicula'))
         registro_peliculas.sort(key=obtener_id_peli)
         return render_template('backoff/eliminar_pelicula.html', peliculas=registro_peliculas)
+
+# --------------------------------------------------------SALAS--------------------------------------------------------
+@backoffice_bp.route("/backoffice/agregar_sala", methods=["GET", "POST"])
+def agregar_sala():
+    acceso = utils.verificar_sesion("admin")
+    if acceso:
+        return acceso
+
+    if request.method == "POST":
+        new_sala={
+            "id_sede":request.form.get("id_sede"),
+            "numero":f"Sala {request.form.get("numero")}",
+            "capacidad":request.form.get("capacidad")
+        }
+        error, respuesta, codigo = utils.llamar("POST", f"/salas", datos=new_sala)
+        if error:
+            return utils.manejar_error(respuesta, codigo, url_for('backoffice_bp.agregar_sala'))
+        flash("Nueva sala registrada EXITO!")
+        return redirect(url_for('backoffice_bp.agregar_sala'))
+    else:
+        info_sede = request.args.get("info_sede", None)
+        
+        if info_sede:
+            id_sede, nombre_sede = info_sede.split("|")
+            error, registros_salas, codigo = utils.llamar("GET", f"/salas",params={"id_sede":id_sede})
+            if error:
+                return utils.manejar_error(registros_salas, codigo, url_for('backoffice_bp.agregar_sala'))
+            return render_template('backoff/agregar_sala.html', salas=registros_salas, nombre_sede=nombre_sede, id_sede=id_sede)
+        else:
+            error, registros_sedes, codigo = utils.llamar("GET", f"/sedes")
+            if error:
+                return utils.manejar_error(registros_sedes, codigo, url_for('backoffice_bp.agregar_sala'))
+            return render_template('backoff/agregar_sala.html', sedes=registros_sedes)

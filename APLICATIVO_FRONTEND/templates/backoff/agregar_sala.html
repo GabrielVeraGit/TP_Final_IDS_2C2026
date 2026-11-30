@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block titulo %}Agregar sala{% endblock %}
+{% block contenido %}
+
+    {% if sedes %}
+        <form method="GET" action="{{url_for('backoffice_bp.agregar_sala')}}">
+        <label>
+            Elija una Sede:
+            <select name="info_sede" required>
+                <option value="" disabled selected>Selecciona una opcion...</option>
+                {% for sede in sedes %}
+                    <option value="{{sede.id_sede}}|{{ sede.nombre }}">{{sede.nombre}}</option>
+                {% endfor %}
+            </select>
+        </label>
+        
+        <button type="submit">Seleccionar</button>
+        </form>
+    {% else %}
+        <h1>SEDE: {{nombre_sede}}</h1>
+        <div class="tabla_XY_scroll">
+            <table>
+            <thead>
+                <tr>
+                    <th>ID sala</th>
+                    <th>ID sede</th>
+                    <th>Numero</th>
+                    <th>Capacidad</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for sala in salas %}
+                    <tr>
+                        <td>{{sala.id_sala}}</td>
+                        <td>{{sala.id_sede}}</td>
+                        <td>{{sala.numero}}</td>
+                        <td>{{sala.capacidad}}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+            </table>
+        </div>
+        {% block formulario_backoffice_salas %}
+        <form action="{{ url_for('backoffice_bp.agregar_sala') }}" method="POST">
+                     <input type="hidden" name="id_sede" value="{{ id_sede }}">
+                <label>Numero
+                    <input type="number" name="numero" min="1" required>
+                </label>
+                <label>Capacidad:
+                    <input type="number" name="capacidad" min="10" max="1000" required>
+                </label>
+                <button class="verde" type="submit">Agregar nueva sala</button>
+        </form>
+        {% endblock %}
+
+        <form class="en-linea" action="{{ url_for('backoffice_bp.agregar_sala') }}" method="GET">
+            <button type="submit">Regresar</button>
+        </form>
+    {% endif %}
+    
+    
+
+
+{% endblock %}
