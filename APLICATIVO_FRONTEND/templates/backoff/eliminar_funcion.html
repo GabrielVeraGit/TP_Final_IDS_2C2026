@@ -1,0 +1,19 @@
+{% extends "backoff/cambiar_funcion.html" %}
+{% block titulo %}Eliminar funcion{% endblock %}
+
+{% block enlace_enpoint_form_inicial %}{{url_for('backoffice_bp.eliminar_funcion')}}{% endblock %}
+
+{% block formulario_backoffice_funciones %}
+
+    <form action="{{ url_for('backoffice_bp.eliminar_funcion') }}" method="POST">
+        <label>ID funcion:
+            <select name="id_funcion" required>
+                <option value="" disabled selected>Seleccione el id_funcion a eliminar...</option>
+                {% for funcion in funciones %}
+                    <option value="{{funcion.id_funcion}}">{{funcion.id_funcion}}</option>
+                {% endfor %}
+            </select>
+        <button class="verde" type="submit">Eliminar funcion</button>
+    </form>
+
+{% endblock %}

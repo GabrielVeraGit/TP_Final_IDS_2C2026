@@ -1,0 +1,10 @@
+{% extends "backoff/disponibilidad_pelicula.html" %}
+{% block titulo %}Eliminar pelicula{% endblock %}
+{% block formulario_backoffice_peliculas %}
+    <form action="{{ url_for('backoffice_bp.eliminar_pelicula') }}" method="POST">
+                <label>ID pelicula a eliminar:
+                    <input type="number" name="id_pelicula" min="1" required>
+                </label>
+                <button class="verde" type="submit">Confirmar</button>
+            </form>
+{% endblock %}

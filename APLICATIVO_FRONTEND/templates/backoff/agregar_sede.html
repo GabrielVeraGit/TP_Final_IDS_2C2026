@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block titulo %}Agregar sede{% endblock %}
+{% block contenido %}
+
+    {% if sedes %}
+        <h1>SEDES ACTUALES:</h1>
+        <div class="tabla_XY_scroll">
+            <table>
+            <thead>
+                <tr>
+                    <th>ID sede</th>
+                    <th>Nombre</th>
+                    <th>Direccion</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for sede in sedes %}
+                    <tr>
+                        <td>{{sede.id_sede}}</td>
+                        <td>{{sede.nombre}}</td>
+                        <td>{{sede.direccion}}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+            </table>
+        </div>
+        {% block formulario_backoffice_sedes %}
+        <form action="{{ url_for('backoffice_bp.agregar_sede') }}" method="POST">
+                <label>Nombre:
+                    <input type="text" name="nombre" maxlength="50" required>
+                </label>
+                <label>Direccion:
+                    <input type="text" name="direccion" maxlength="100" required>
+                </label>
+                <button class="verde" type="submit">Agregar nueva sede</button>
+        </form>
+        
+        {% endblock %}
+        <form class="en-linea" action="{{ url_for('backoffice_bp.backoffice') }}" method="GET">
+            <button type="submit">Regresar</button>
+        </form>
+    {% endif %}
+    
+    
+
+
+{% endblock %}
