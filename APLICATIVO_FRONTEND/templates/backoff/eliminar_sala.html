@@ -1,0 +1,19 @@
+{% extends "backoff/agregar_sala.html" %}
+{% block titulo %}Eliminar sala{% endblock %}
+{% block enlace_enpoint_form_inicial %}{{url_for('backoffice_bp.eliminar_sala')}}{% endblock %}
+{% block formulario_backoffice_salas %}
+    <form action="{{ url_for('backoffice_bp.eliminar_sala') }}" method="POST">
+                <label>ID sala
+                    <select name="id_sala" required>
+                        <option value="" disabled selected>Seleccione el id_sala...</option>
+                        {% for sala in salas %}
+                            <option value="{{sala.id_sala}}">{{sala.id_sala}}</option>
+                        {% endfor %}
+                    </select>
+                </label>                
+                <button class="verde" type="submit">Eliminar sala</button>
+    </form>
+    <form class="en-linea" action="{{ url_for('backoffice_bp.cambiar_sala') }}" method="GET">
+            <button type="submit">Regresar</button>
+    </form>
+{% endblock %}

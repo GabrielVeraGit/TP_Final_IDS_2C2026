@@ -181,3 +181,35 @@ def cambiar_sala():
         
         else:
             return render_template('backoff/cambiar_sala.html', sedes=registros_sedes)
+
+
+@backoffice_bp.route("/backoffice/eliminar_sala", methods=["GET", "POST"])
+def eliminar_sala():
+    acceso = utils.verificar_sesion("admin")
+    if acceso:
+        return acceso
+
+    if request.method == "POST":
+        sala_eliminada={
+                    "id_sala":request.form.get("id_sala")
+                }
+        error, respuesta, codigo = utils.llamar("DELETE", f"/salas/{sala_eliminada["id_sala"]}")
+        if error:
+            return utils.manejar_error(respuesta, codigo, url_for('backoffice_bp.eliminar_sala'))
+        flash("Eliminacion de sala EXITO!")
+        return redirect(url_for('backoffice_bp.eliminar_sala'))
+    else:
+        
+        info_sede = request.args.get("info_sede", None)
+        if info_sede:
+            id_sede, nombre_sede = info_sede.split("|")
+            error, registros_salas, codigo = utils.llamar("GET", f"/salas",params={"id_sede":id_sede})
+            if error:
+                return utils.manejar_error(registros_salas, codigo, url_for('backoffice_bp.eliminar_sala'))
+            return render_template('backoff/eliminar_sala.html', salas=registros_salas, nombre_sede=nombre_sede)
+        
+        else:
+            error, registros_sedes, codigo = utils.llamar("GET", f"/sedes")
+            if error:
+                return utils.manejar_error(registros_sedes, codigo, url_for('backoffice_bp.eliminar_sala'))
+            return render_template('backoff/eliminar_sala.html', sedes=registros_sedes)
