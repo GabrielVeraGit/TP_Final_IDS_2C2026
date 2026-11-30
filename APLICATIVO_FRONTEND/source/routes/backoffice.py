@@ -314,4 +314,47 @@ def agregar_funcion():
 
         return render_template('backoff/agregar_funcion.html', sedes=registros_sedes, salas=registros_salas, peliculas=registros_peliculas)
 
-    
+@backoffice_bp.route("/backoffice/cambiar_funcion", methods=["GET", "POST"])
+def cambiar_funcion():
+    acceso = utils.verificar_sesion("admin")
+    if acceso:
+        return acceso
+
+    if request.method == "POST":
+        cambios_funcion={
+            "id_funcion":request.form.get("id_funcion"),
+            "id_sala":request.form.get("id_sala"),
+            "id_pelicula":request.form.get("id_pelicula"),
+            "fecha_hora":f"{request.form.get("disponible_fecha")} {request.form.get("disponible_hora")}:00",
+            "precio_entrada":request.form.get("precio_entrada")
+        }
+
+        error, resultado, codigo = utils.llamar("PUT", f"/funciones/{cambios_funcion['id_funcion']}", datos=cambios_funcion)
+        if error:
+            return utils.manejar_error(resultado, codigo, url_for('backoffice_bp.cambiar_funcion'))
+        
+        flash("Cambio de funcion registrada EXITO!")
+        return redirect(url_for('backoffice_bp.cambiar_funcion'))
+    else:
+        info_sede = request.args.get("info_sede", None)
+        
+        if info_sede:
+            id_sede, nombre_sede = info_sede.split("|")
+
+            resultados=[]
+            for enpoint in ("/funciones", "/salas"):
+
+                error, registros, codigo = utils.llamar("GET", enpoint, params={"id_sede":id_sede})
+                if error:
+                    return utils.manejar_error(registros, codigo, url_for('backoffice_bp.cambiar_funcion'))
+                resultados.append(registros)
+
+            registros_funciones, registros_salas = resultados
+            
+            return render_template('backoff/cambiar_funcion.html', funciones=registros_funciones, salas=registros_salas, nombre_sede=nombre_sede, id_sede=id_sede)
+        else:
+            error, registros_sedes, codigo = utils.llamar("GET", f"/sedes")
+            if error:
+                return utils.manejar_error(registros_sedes, codigo, url_for('backoffice_bp.cambiar_funcion'))
+            return render_template('backoff/cambiar_funcion.html', sedes=registros_sedes)
+

@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block titulo %}Cambiar funcion{% endblock %}
+{% block contenido %}
+
+    {% if sedes %}
+        
+        <form method="GET" action="{% block enlace_enpoint_form_inicial %}{{url_for('backoffice_bp.cambiar_funcion')}}{% endblock %}">
+        <label>
+            Elija una Sede:
+            <select name="info_sede" required>
+                <option value="" disabled selected>Selecciona una opcion...</option>
+                {% for sede in sedes %}
+                    <option value="{{sede.id_sede}}|{{ sede.nombre }}">{{sede.nombre}}</option>
+                {% endfor %}
+            </select>
+        </label>
+        
+        <button type="submit">Seleccionar</button>
+        </form>
+    {% else %}
+        <h1>Funciones de sede {{nombre_sede}}:</h1>
+        <div class="tabla_XY_scroll">
+            <table>
+            <thead>
+                <tr>
+                    <th>ID funcion</th>
+                    <th>ID pelicula</th>
+                    <th>ID sala</th>
+                    <th>fecha_hora</th>
+                    <th>precio_entrada</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for funcion in funciones %}
+                    <tr>
+                        <td>{{funcion.id_funcion}}</td>
+                        <td>{{funcion.id_pelicula}}</td>
+                        <td>{{funcion.id_sala}}</td>
+                        <td>{{funcion.fecha_hora}}</td>
+                        <td>{{funcion.precio_entrada}}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+            </table>
+        </div>
+        {% block formulario_backoffice_funciones %}
+        <form action="{{ url_for('backoffice_bp.cambiar_funcion') }}" method="POST">
+                <label>ID funcion:
+                    <select name="id_funcion" required>
+                        <option value="" disabled selected>Seleccione el id_funcion a cambiar...</option>
+                        {% for funcion in funciones %}
+                            <option value="{{funcion.id_funcion}}">{{funcion.id_funcion}}</option>
+                        {% endfor %}
+                    </select>
+                </label>  
+                <label>New ID pelicula:
+                    <input type="number" name="id_pelicula" required>
+                </label>
+                <label>New ID sala:
+                    <select name="id_sala" required>
+                        <option value="" disabled selected>Seleccione el id_sala...</option>
+                        {% for sala in salas %}
+                            <option value="{{sala.id_sala}}">{{sala.id_sala}}</option>
+                        {% endfor %}
+                    </select>
+                </label>                
+
+            <label>New fecha:
+                <input type="date" name="disponible_fecha" required>
+            </label>
+
+            <label>New hora:
+              <input type="time" name="disponible_hora" required>
+            </label>
+
+            <label>New precio entrada:
+              <input type="number" name="precio_entrada" min="1000" required>
+            </label>
+            
+            <button class="verde" type="submit">Actualizar funcion</button>
+        </form>
+        
+        {% endblock %}
+        <form class="en-linea" action="{{ url_for('backoffice_bp.backoffice') }}" method="GET">
+            <button type="submit">Regresar</button>
+        </form>
+    {% endif %}
+    
+    
+
+
+{% endblock %}
