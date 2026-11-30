@@ -89,7 +89,7 @@ def buscar_pelicula():
     if error:
         return resultado_gm
     
-    datos_peli={"titulo":resultado_gm["titulo_original"]}
+    datos_peli={"titulo":resultado_gm["titulo_original"], "anio":resultado_gm.get("anio")}
     error, resultado_omdb = serv.buscar_pelicula_omdb(datos_peli)
     if error:
         return resultado_omdb
