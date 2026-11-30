@@ -278,3 +278,40 @@ def eliminar_sede():
         if error:
             return utils.manejar_error(registros_sedes, codigo, url_for('backoffice_bp.eliminar_sede'))
         return render_template('backoff/eliminar_sede.html', sedes=registros_sedes)
+
+# --------------------------------------------------------FUNCIONES--------------------------------------------------------
+
+@backoffice_bp.route("/backoffice/agregar_funcion", methods=["GET", "POST"])
+def agregar_funcion():
+    acceso = utils.verificar_sesion("admin")
+    if acceso:
+        return acceso
+
+
+    if request.method == "POST":
+        new_funcion={
+            "id_sala":request.form.get("id_sala"),
+            "id_pelicula":request.form.get("id_pelicula"),
+            "fecha_hora":f"{request.form.get("disponible_fecha")} {request.form.get("disponible_hora")}:00",
+            "precio_entrada":request.form.get("precio_entrada")
+        }
+        error, resultado, codigo = utils.llamar("POST", "/funciones", datos=new_funcion)
+        if error:
+            return utils.manejar_error(resultado, codigo, url_for('backoffice_bp.agregar_funcion'))
+
+        flash("Se agrego nueva funcion EXITO!")
+        return redirect(url_for('backoffice_bp.agregar_funcion'))
+        
+    else:
+        resultados = []
+        for endpoint in ("/sedes", "/salas", "/peliculas"):
+            error, registros, codigo = utils.llamar("GET", endpoint)
+            if error:
+                return utils.manejar_error(registros, codigo, url_for('backoffice_bp.agregar_funcion'))
+            resultados.append(registros)
+
+        registros_sedes, registros_salas, registros_peliculas = resultados
+
+        return render_template('backoff/agregar_funcion.html', sedes=registros_sedes, salas=registros_salas, peliculas=registros_peliculas)
+
+    

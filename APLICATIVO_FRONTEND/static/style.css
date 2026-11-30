@@ -176,3 +176,8 @@ footer { background: var(--tarjeta); border-top: 1px solid var(--borde); color: 
     overflow-x: auto; 
     max-height: 85vh;
     overflow-y: auto;}
+.tabla_XY_scroll thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2; /* Para que quede por encima del contenido al scrollear */
+}
