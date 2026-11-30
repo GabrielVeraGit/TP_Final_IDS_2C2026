@@ -358,3 +358,36 @@ def cambiar_funcion():
                 return utils.manejar_error(registros_sedes, codigo, url_for('backoffice_bp.cambiar_funcion'))
             return render_template('backoff/cambiar_funcion.html', sedes=registros_sedes)
 
+@backoffice_bp.route("/backoffice/eliminar_funcion", methods=["GET", "POST"])
+def eliminar_funcion():
+    acceso = utils.verificar_sesion("admin")
+    if acceso:
+        return acceso
+
+    if request.method == "POST":
+        
+        id_funcion_eliminar=request.form.get("id_funcion")
+
+
+        error, resultado, codigo = utils.llamar("DELETE", f"/funciones/{id_funcion_eliminar}")
+        if error:
+            return utils.manejar_error(resultado, codigo, url_for('backoffice_bp.eliminar_funcion'))
+        
+        flash("Funcion eliminada EXITO!")
+        return redirect(url_for('backoffice_bp.eliminar_funcion'))
+    else:
+        info_sede = request.args.get("info_sede", None)
+        
+        if info_sede:
+            id_sede, nombre_sede = info_sede.split("|")
+
+            error, registros_func, codigo = utils.llamar("GET", "/funciones", params={"id_sede":id_sede})
+            if error:
+                return utils.manejar_error(registros_func, codigo, url_for('backoffice_bp.eliminar_funcion'))
+            
+            return render_template('backoff/eliminar_funcion.html', funciones=registros_func, nombre_sede=nombre_sede, id_sede=id_sede)
+        else:
+            error, registros_sedes, codigo = utils.llamar("GET", f"/sedes")
+            if error:
+                return utils.manejar_error(registros_sedes, codigo, url_for('backoffice_bp.eliminar_funcion'))
+            return render_template('backoff/eliminar_funcion.html', sedes=registros_sedes)
