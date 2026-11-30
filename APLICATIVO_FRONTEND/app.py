@@ -7,6 +7,7 @@ from source.routes.users import user_bp
 from source.routes.peliculas import pelicula_bp
 from source.routes.reservas import reserva_bp
 from source.routes.backoffice import backoffice_bp
+from source.routes.admin_reservas import admin_reservas_bp
 #from source.admin import admin_bp
 #saquen el # cuando hayan creado el archivo y su bp!
 
@@ -19,6 +20,7 @@ app.register_blueprint(user_bp, url_prefix="/cine_paradiso")
 app.register_blueprint(pelicula_bp, url_prefix="/cine_paradiso")
 app.register_blueprint(reserva_bp, url_prefix="/cine_paradiso")
 app.register_blueprint(backoffice_bp, url_prefix="/cine_paradiso")
+app.register_blueprint(admin_reservas_bp, url_prefix="/cine_paradiso")
 
 #lo mismo aca
 app.add_template_filter(formato.filtro_fecha, "fecha")
@@ -61,7 +63,7 @@ def inyectar_seccion():
     seccion = "cartelera"
     if request.path == "/cine_paradiso":
         seccion = "inicio"
-    elif request.path.startswith("/cine_paradiso/backoffice") or request.path.endswith("/new_admin") or request.path.endswith("/usar"):
+    elif request.path.startswith("/cine_paradiso/backoffice") or request.path.startswith("/cine_paradiso/admin/reservas") or request.path.endswith("/new_admin") or request.path.endswith("/usar"):
         seccion = "backoffice"
     elif (request.path.startswith("/cine_paradiso/mis-reservas")
           or request.path.startswith("/cine_paradiso/comprar")
