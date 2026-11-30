@@ -144,3 +144,40 @@ def agregar_sala():
             if error:
                 return utils.manejar_error(registros_sedes, codigo, url_for('backoffice_bp.agregar_sala'))
             return render_template('backoff/agregar_sala.html', sedes=registros_sedes)
+
+
+@backoffice_bp.route("/backoffice/cambiar_sala", methods=["GET", "POST"])
+def cambiar_sala():
+    acceso = utils.verificar_sesion("admin")
+    if acceso:
+        return acceso
+
+    if request.method == "POST":
+        cambio_sala={
+                    "id_sede":request.form.get("id_sede"),
+                    "numero":f"Sala {request.form.get("numero")}",
+                    "capacidad":request.form.get("capacidad"),
+                    "id_sala":request.form.get("id_sala")
+                }
+        error, respuesta, codigo = utils.llamar("PUT", f"/salas/{cambio_sala["id_sala"]}", datos=cambio_sala)
+        if error:
+            return utils.manejar_error(respuesta, codigo, url_for('backoffice_bp.cambiar_sala'))
+        flash("Cambio de sala registrada EXITO!")
+        return redirect(url_for('backoffice_bp.cambiar_sala'))
+    else:
+        
+
+        error, registros_sedes, codigo = utils.llamar("GET", f"/sedes")
+        if error:
+            return utils.manejar_error(registros_sedes, codigo, url_for('backoffice_bp.cambiar_sala'))
+
+        info_sede = request.args.get("info_sede", None)
+        if info_sede:
+            id_sede, nombre_sede = info_sede.split("|")
+            error, registros_salas, codigo = utils.llamar("GET", f"/salas",params={"id_sede":id_sede})
+            if error:
+                return utils.manejar_error(registros_salas, codigo, url_for('backoffice_bp.cambiar_sala'))
+            return render_template('backoff/cambiar_sala.html', salas=registros_salas, nombre_sede=nombre_sede, sedes_ids=registros_sedes)
+        
+        else:
+            return render_template('backoff/cambiar_sala.html', sedes=registros_sedes)

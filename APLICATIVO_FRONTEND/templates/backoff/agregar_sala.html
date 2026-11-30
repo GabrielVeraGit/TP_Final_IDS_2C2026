@@ -3,7 +3,8 @@
 {% block contenido %}
 
     {% if sedes %}
-        <form method="GET" action="{{url_for('backoffice_bp.agregar_sala')}}">
+        
+        <form method="GET" action="{% block enlace_enpoint_form_inicial %}{{url_for('backoffice_bp.agregar_sala')}}{% endblock %}">
         <label>
             Elija una Sede:
             <select name="info_sede" required>
@@ -51,11 +52,12 @@
                 </label>
                 <button class="verde" type="submit">Agregar nueva sala</button>
         </form>
-        {% endblock %}
+        
 
         <form class="en-linea" action="{{ url_for('backoffice_bp.agregar_sala') }}" method="GET">
             <button type="submit">Regresar</button>
         </form>
+        {% endblock %}
     {% endif %}
     
     
