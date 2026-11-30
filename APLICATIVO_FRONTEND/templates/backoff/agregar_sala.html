@@ -44,7 +44,7 @@
         {% block formulario_backoffice_salas %}
         <form action="{{ url_for('backoffice_bp.agregar_sala') }}" method="POST">
                      <input type="hidden" name="id_sede" value="{{ id_sede }}">
-                <label>Numero
+                <label>Numero:
                     <input type="number" name="numero" min="1" required>
                 </label>
                 <label>Capacidad:

@@ -1,0 +1,16 @@
+{% extends "backoff/agregar_sede.html" %}
+{% block titulo %}Eliminar Sede{% endblock %}
+
+{% block formulario_backoffice_sedes %}
+<form action="{{ url_for('backoffice_bp.eliminar_sede') }}" method="POST">
+        <label>ID sede a eliminar:
+            <select name="id_sede" required>
+                <option value="" disabled selected>Seleccione el id_sede...</option>
+                {% for sede in sedes %}
+                    <option value="{{sede.id_sede}}">{{sede.id_sede}}</option>
+                {% endfor %}
+            </select>
+        <button class="verde" type="submit">Eliminar sede</button>
+</form>
+
+{% endblock %}

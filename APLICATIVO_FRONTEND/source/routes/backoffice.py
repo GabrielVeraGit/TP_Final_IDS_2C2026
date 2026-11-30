@@ -259,3 +259,22 @@ def cambiar_sede():
         if error:
             return utils.manejar_error(registros_sedes, codigo, url_for('backoffice_bp.cambiar_sede'))
         return render_template('backoff/cambiar_sede.html', sedes=registros_sedes)
+
+@backoffice_bp.route("/backoffice/eliminar_sede", methods=["GET", "POST"])
+def eliminar_sede():
+    acceso = utils.verificar_sesion("admin")
+    if acceso:
+        return acceso
+
+    if request.method == "POST":
+        id_sede_eliminar=request.form.get("id_sede")
+        error, respuesta, codigo = utils.llamar("DELETE", f"/sedes/{id_sede_eliminar}")
+        if error:
+            return utils.manejar_error(respuesta, codigo, url_for('backoffice_bp.eliminar_sede'))
+        flash("Eliminacion de sede EXITO!")
+        return redirect(url_for('backoffice_bp.eliminar_sede'))    
+    else:
+        error, registros_sedes, codigo = utils.llamar("GET", f"/sedes")
+        if error:
+            return utils.manejar_error(registros_sedes, codigo, url_for('backoffice_bp.eliminar_sede'))
+        return render_template('backoff/eliminar_sede.html', sedes=registros_sedes)

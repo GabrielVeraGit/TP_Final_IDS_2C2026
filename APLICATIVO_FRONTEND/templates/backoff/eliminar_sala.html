@@ -3,7 +3,7 @@
 {% block enlace_enpoint_form_inicial %}{{url_for('backoffice_bp.eliminar_sala')}}{% endblock %}
 {% block formulario_backoffice_salas %}
     <form action="{{ url_for('backoffice_bp.eliminar_sala') }}" method="POST">
-                <label>ID sala
+                <label>ID sala:
                     <select name="id_sala" required>
                         <option value="" disabled selected>Seleccione el id_sala...</option>
                         {% for sala in salas %}

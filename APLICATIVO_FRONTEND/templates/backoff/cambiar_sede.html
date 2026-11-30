@@ -3,7 +3,7 @@
 
 {% block formulario_backoffice_sedes %}
 <form action="{{ url_for('backoffice_bp.cambiar_sede') }}" method="POST">
-        <label>ID sede
+        <label>ID sede:
             <select name="id_sede" required>
                 <option value="" disabled selected>Seleccione el id_sede...</option>
                 {% for sede in sedes %}
