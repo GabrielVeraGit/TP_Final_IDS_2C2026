@@ -236,3 +236,26 @@ def agregar_sede():
         if error:
             return utils.manejar_error(registros_sedes, codigo, url_for('backoffice_bp.agregar_sede'))
         return render_template('backoff/agregar_sede.html', sedes=registros_sedes)
+
+@backoffice_bp.route("/backoffice/cambiar_sede", methods=["GET", "POST"])
+def cambiar_sede():
+    acceso = utils.verificar_sesion("admin")
+    if acceso:
+        return acceso
+
+    if request.method == "POST":
+        cambio_sede={
+                "id_sede":request.form.get("id_sede"),
+                "nombre":request.form.get("nombre"),
+                "direccion":request.form.get("direccion")
+                }
+        error, respuesta, codigo = utils.llamar("PUT", f"/sedes/{cambio_sede['id_sede']}", datos=cambio_sede)
+        if error:
+            return utils.manejar_error(respuesta, codigo, url_for('backoffice_bp.cambiar_sede'))
+        flash("Cambio de sede registrada EXITO!")
+        return redirect(url_for('backoffice_bp.cambiar_sede'))    
+    else:
+        error, registros_sedes, codigo = utils.llamar("GET", f"/sedes")
+        if error:
+            return utils.manejar_error(registros_sedes, codigo, url_for('backoffice_bp.cambiar_sede'))
+        return render_template('backoff/cambiar_sede.html', sedes=registros_sedes)

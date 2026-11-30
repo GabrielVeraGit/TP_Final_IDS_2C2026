@@ -1,0 +1,25 @@
+{% extends "backoff/agregar_sede.html" %}
+{% block titulo %}Cambiar Sede{% endblock %}
+
+{% block formulario_backoffice_sedes %}
+<form action="{{ url_for('backoffice_bp.cambiar_sede') }}" method="POST">
+        <label>ID sede
+            <select name="id_sede" required>
+                <option value="" disabled selected>Seleccione el id_sede...</option>
+                {% for sede in sedes %}
+                    <option value="{{sede.id_sede}}">{{sede.id_sede}}</option>
+                {% endfor %}
+            </select>
+        </label>
+        <label>New nombre:
+            <input type="text" name="nombre" maxlength="50" required>
+        </label>
+        <label>New direccion:
+            <input type="text" name="direccion" maxlength="100" required>
+        </label>
+        <button class="verde" type="submit">Actualizar sede</button>
+</form>
+
+{% endblock %}
+    
+    
