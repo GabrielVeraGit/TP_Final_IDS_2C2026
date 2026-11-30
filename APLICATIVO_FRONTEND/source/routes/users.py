@@ -76,7 +76,7 @@ def new_admin():
         if error:
             return utils.manejar_error(respuesta, codigo, url_for('user_bp.new_admin'))
 
-        flash(f"Nuevo email admin {request_json["new_email"]} registrado!")
+        flash(f"Nuevo email admin {request_json['new_email']} registrado!")
         return redirect(url_for('user_bp.new_admin'))
     else:
         return render_template('new_admin.html')

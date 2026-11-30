@@ -21,12 +21,12 @@ def agregar_pelicula():
         peli_a_agregar["titulo"]=request.form.get("titulo")
         peli_a_agregar["anio"]=request.form.get("anio")
         peli_a_agregar["disponible_desde"]=request.form.get("disponible_desde")
-        peli_a_agregar["disponible_hasta"]=f"{request.form.get("disponible_hasta")} 23:59:59"
+        peli_a_agregar["disponible_hasta"]=f"{request.form.get('disponible_hasta')} 23:59:59"
 
         error, respuesta, codigo = utils.llamar("POST", f"/peliculas",datos=peli_a_agregar)
         if error:
             return utils.manejar_error(respuesta, codigo, url_for('backoffice_bp.agregar_pelicula'))
-        flash(f"Pelicula {peli_a_agregar["titulo"]} ({peli_a_agregar["anio"]}) fue agregada, EXITO!")
+        flash(f"Pelicula {peli_a_agregar['titulo']} ({peli_a_agregar['anio']}) fue agregada, EXITO!")
         return render_template('agregar_pelicula.html')
 
     
