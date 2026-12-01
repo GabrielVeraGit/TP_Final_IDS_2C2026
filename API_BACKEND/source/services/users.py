@@ -88,4 +88,7 @@ def registrar_new_email_admin(datos:dict):
         return True, emails_admins
     if datos["email"] in emails_admins:
         return True, ERROR_CLIENTE["CONFLICT"]("El email ya esta registrado como admin")
+    error, resultado = repo.append_email_admin(datos["email"])
+    if error:
+        return True, resultado
     return repo.append_email_admin(datos["email"])

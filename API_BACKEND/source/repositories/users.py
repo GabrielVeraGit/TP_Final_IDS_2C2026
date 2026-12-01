@@ -80,4 +80,12 @@ def append_email_admin(email:str):
     except Exception as e:
         return True, ERROR_SERVIDOR["INTERNAL_SERVER_ERROR"](f"Error DB append_email_admin, {str(e)}")
 
+def promover_usuario_admin(email:str):
+    query = "UPDATE USUARIOS SET rol = 'admin' WHERE email = %s;"
+    try:
+        ejecutar_instruccion(query, (email,), True)
+        return False, None
+    except Exception as e:
+        return True, ERROR_SERVIDOR["INTERNAL_SERVER_ERROR"](f"Error DB promover_usuario_admin, {str(e)}")
+
     

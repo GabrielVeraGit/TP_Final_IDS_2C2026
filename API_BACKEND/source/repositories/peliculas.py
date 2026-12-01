@@ -14,8 +14,6 @@ def obtener_peliculas(filtros:dict, solo_cartelera:bool=False):
         valores.append(filtros["id_sede"])
     if solo_cartelera:
         condiciones.append("F.fecha_hora > NOW()")
-        condiciones.append("(P.disponible_desde IS NULL OR P.disponible_desde <= NOW())")
-        condiciones.append("(P.disponible_hasta IS NULL OR P.disponible_hasta >= NOW())")
     if filtros["titulo"]:
         condiciones.append("P.titulo LIKE %s")
         valores.append(f"%{filtros['titulo']}%")
