@@ -91,4 +91,4 @@ def registrar_new_email_admin(datos:dict):
     error, resultado = repo.append_email_admin(datos["email"])
     if error:
         return True, resultado
-    return repo.append_email_admin(datos["email"])
+    return repo.promover_usuario_admin(datos["email"])
