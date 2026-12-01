@@ -96,7 +96,9 @@ def eliminar_pelicula(id_pelicula:int):
 
 
 def buscar_pelicula_omdb(datos:dict):
-    error, resultado = consultar_omdb(datos["titulo"])
+    error, resultado = consultar_omdb(datos["titulo"], datos.get("anio"))
+    if error and datos.get("anio"):
+        error, resultado = consultar_omdb(datos["titulo"])
     if error:
         return True, resultado
     error, text_traducido = extend_deepl.consumir_api_deepl(resultado.get("Plot"))

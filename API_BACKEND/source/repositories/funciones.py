@@ -68,8 +68,14 @@ def append_funcion(funcion:dict):
         return True, ERROR_SERVIDOR["INTERNAL_SERVER_ERROR"](f"Error DB append_funcion, {str(e)}")
 
 def actualizar_funcion(id_funcion:int, funcion:dict):
-    query = "UPDATE FUNCIONES SET id_pelicula = %s, id_sala = %s, fecha_hora = %s, precio_entrada = %s WHERE id_funcion = %s;"
-    valores = (funcion["id_pelicula"], funcion["id_sala"], funcion["fecha_hora"], funcion["precio_entrada"], id_funcion)
+   
+    if len(funcion)!=1:
+        query = "UPDATE FUNCIONES SET id_pelicula = %s, id_sala = %s, fecha_hora = %s, precio_entrada = %s WHERE id_funcion = %s;"
+        valores = (funcion["id_pelicula"], funcion["id_sala"], funcion["fecha_hora"], funcion["precio_entrada"], id_funcion)
+    else:
+        query = "UPDATE FUNCIONES SET precio_entrada = %s WHERE id_funcion = %s;"
+        valores = (funcion["precio_entrada"], id_funcion)
+   
     try:
         ejecutar_instruccion(query, valores, True)
         return False, None
