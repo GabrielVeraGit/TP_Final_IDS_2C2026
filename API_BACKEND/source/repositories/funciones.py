@@ -1,5 +1,6 @@
 from source.db import ejecutar_instruccion, ejecutar_insercion
 from errors_code import ERROR_SERVIDOR
+from source.repositories import reservas as repo_reservas
 
 
 def armar_where_funciones(filtros:dict):
@@ -23,6 +24,9 @@ def armar_where_funciones(filtros:dict):
 
 
 def obtener_funciones(filtros:dict):
+    error, resultado = repo_reservas.vencer_pagos_pendientes()
+    if error:
+        return True, resultado
     where, valores = armar_where_funciones(filtros)
     query = f"""SELECT F.id_funcion, F.fecha_hora, F.precio_entrada,
                        P.id_pelicula, P.titulo, P.poster, P.duracion,
@@ -64,8 +68,14 @@ def append_funcion(funcion:dict):
         return True, ERROR_SERVIDOR["INTERNAL_SERVER_ERROR"](f"Error DB append_funcion, {str(e)}")
 
 def actualizar_funcion(id_funcion:int, funcion:dict):
-    query = "UPDATE FUNCIONES SET id_pelicula = %s, id_sala = %s, fecha_hora = %s, precio_entrada = %s WHERE id_funcion = %s;"
-    valores = (funcion["id_pelicula"], funcion["id_sala"], funcion["fecha_hora"], funcion["precio_entrada"], id_funcion)
+   
+    if len(funcion)!=1:
+        query = "UPDATE FUNCIONES SET id_pelicula = %s, id_sala = %s, fecha_hora = %s, precio_entrada = %s WHERE id_funcion = %s;"
+        valores = (funcion["id_pelicula"], funcion["id_sala"], funcion["fecha_hora"], funcion["precio_entrada"], id_funcion)
+    else:
+        query = "UPDATE FUNCIONES SET precio_entrada = %s WHERE id_funcion = %s;"
+        valores = (funcion["precio_entrada"], id_funcion)
+   
     try:
         ejecutar_instruccion(query, valores, True)
         return False, None

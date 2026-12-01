@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block titulo %}Agregar funcion{% endblock %}
+{% block contenido %}
+
+
+    <form action="{{ url_for('backoffice_bp.agregar_funcion') }}" method="POST">
+        <label>Elija una Sede:
+            <select name="id_sede" id="sede_seleccionada" required>
+                <option value="" disabled selected>Selecciona una sede...</option>
+                {% for sede in sedes %}
+                    <option value="{{ sede.id_sede }}">{{ sede.nombre }} ID {{sede.id_sede}}</option>
+                {% endfor %}
+            </select>
+        </label>
+
+        <div id="div_contenedor_salas" hidden>
+            <label>Elija una Sala:
+                <select name="id_sala" id="sala_seleccionada" required>
+                    <option value="" disabled selected>Selecciona una sala...</option>
+                    {% for sala in salas %}
+                        <option value="{{ sala.id_sala }}" data-sede_id="{{ sala.id_sede }}">{{ sala.numero }} ID {{sala.id_sala}}</option>
+                    {% endfor %}
+                </select>
+            </label>
+        </div>
+
+        
+        <div id="div_contenedor_peliculas" hidden>
+            <h5>Elija una pelicula</h5>
+        <div class="tabla_XY_scroll">
+            <table>
+                    <thead>
+                        <tr>
+                            <th>Poster</th>
+                            <th>ID</th>
+                            <th>Titulo</th>
+                            <th>Anio</th>
+                            <th>Disp. desde</th>
+                            <th>Disp. hasta</th>
+                            <th>Seleccionar</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for peli in peliculas %}
+                            <tr>
+
+                                <td><label for="op_{{peli.id_pelicula}}"><img src="{{ peli.poster }}" alt="poster" class="miniatura_tabla"></label></td>
+                                <td><label for="op_{{peli.id_pelicula}}">{{peli.id_pelicula}}</label></td>
+                                <td><label for="op_{{peli.id_pelicula}}">{{peli.titulo}}</label></td>
+                                <td><label for="op_{{peli.id_pelicula}}">{{peli.anio}}</label></td>
+                                <td><label for="op_{{peli.id_pelicula}}">{{peli.disponible_desde}}</label></td>
+                                <td><label for="op_{{peli.id_pelicula}}">{{peli.disponible_hasta}}</label></td>
+
+                                <td><input type="radio" name="id_pelicula" value="{{ peli.id_pelicula }}" id="op_{{ peli.id_pelicula }}" required></td>
+
+
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+            </table>
+        </div>
+
+        <label>Fecha:
+            <input type="date" name="disponible_fecha" required>
+        </label>
+
+        <label>Hora:
+          <input type="time" name="disponible_hora" required>
+        </label>
+
+        <label>Precio entrada:
+          <input type="number" name="precio_entrada" min="1000" required>
+        </label>
+
+        <button class="verde" type="submit">Crear Funcion</button>
+        </div>
+        
+
+
+    </form>
+
+
+
+
+
+{% endblock %}

@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block contenido %}
+<h1>Cartelera</h1>
+<form class="filtros" method="GET" action="{{ url_for('index') }}">
+    <input type="text" name="titulo" placeholder="Titulo" value="{{ filtros.get('titulo', '') }}">
+    <select name="genero" data-autoenviar>
+        <option value="">Todos los generos</option>
+        {% for g in generos %}
+        <option value="{{ g }}" {{ 'selected' if filtros.get('genero') == g }}>{{ g }}</option>
+        {% endfor %}
+    </select>
+    <select name="id_sede" data-autoenviar>
+        <option value="">Todas las sedes</option>
+        {% for s in sedes %}
+        <option value="{{ s.id_sede }}" {{ 'selected' if filtros.get('id_sede') == s.id_sede|string }}>{{ s.nombre }}</option>
+        {% endfor %}
+    </select>
+    <button type="submit">Buscar</button>
+    {% if filtros %}
+    <a class="boton gris-b" href="{{ url_for('index') }}">Limpiar filtros</a>
+    {% endif %}
+</form>
+{% if peliculas %}
+<div class="grilla">
+    {% for p in peliculas %}
+    <a class="tarjeta" href="{{ url_for('pelicula_bp.pelicula_id', id_pelicula=p.id_pelicula) }}">
+        {% if p.poster and p.poster.startswith('http') %}
+            <img src="{{ p.poster }}" alt="Poster de {{ p.titulo }}">
+        {% else %}
+            <div class="sin-poster">Sin poster</div>
+        {% endif %}
+        <h3>{{ p.titulo }}</h3>
+        <p class="chico">{{ p.genero or '' }}</p>
+        <p class="chico">{{ p.duracion or '' }} {% if p.clasificacion %}| {{ p.clasificacion }}{% endif %}</p>
+    </a>
+    {% endfor %}
+</div>
+{% else %}
+<p>No hay peliculas en cartelera.</p>
+{% endif %}
+{% endblock %}

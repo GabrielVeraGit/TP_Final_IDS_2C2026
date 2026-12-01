@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block titulo %}Cambiar disponibilidad{% endblock %}
+{% block contenido %}
+
+    {% if peliculas %}
+        <div class="tabla_XY_scroll">
+            <table>
+            <thead>
+                <tr>
+                    <th>Poster</th>
+                    <th>ID</th>
+                    <th>Titulo</th>
+                    <th>Anio</th>
+                    <th>Disp. desde</th>
+                    <th>Disp. hasta</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for peli in peliculas %}
+                    <tr>
+                        <td><img src="{{ peli.poster }}" alt="poster" class="miniatura_tabla"></td>
+                        <td>{{peli.id_pelicula}}</td>
+                        <td>{{peli.titulo}}</td>
+                        <td>{{peli.anio}}</td>
+                        <td>{{peli.disponible_desde}}</td>
+                        <td>{{peli.disponible_hasta}}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+            </table>
+        </div>
+        
+        {% block formulario_backoffice_peliculas %}
+            <form action="{{ url_for('backoffice_bp.disponibilidad_pelicula') }}" method="POST">
+                <label>ID pelicula:
+                    <input type="number" name="id_pelicula" min="1" required>
+                </label>
+
+                <label>Disponible desde:
+                    <input type="date" name="disponible_desde" required>
+                </label>
+
+                <label>Disponible hasta:
+                    <input type="date" name="disponible_hasta" required>
+                </label>
+
+                <button class="verde" type="submit">Confirmar</button>
+            </form>
+        {% endblock %}
+        <form class="en-linea" action="{{ url_for('backoffice_bp.backoffice') }}" method="GET">
+            <button type="submit">Regresar</button>
+        </form>
+    {% endif %}
+    
+
+
+
+{% endblock %}

@@ -60,6 +60,8 @@ CREATE TABLE IF NOT EXISTS RESERVAS (
     estado_compra ENUM('reservada', 'cancelada', 'usada') NOT NULL DEFAULT 'reservada',
     cant_entradas INT NOT NULL,
     monto_a_pagar DECIMAL(10,2) NOT NULL,
+    estado_pago ENUM('pendiente', 'pagada', 'vencida') NOT NULL DEFAULT 'pendiente',
+    fecha_pago DATETIME NULL,
     fecha_cancelacion DATETIME NULL,
     fecha_validacion DATETIME NULL,
     FOREIGN KEY (id_funcion) REFERENCES FUNCIONES(id_funcion) ON DELETE CASCADE,
@@ -104,11 +106,11 @@ INSERT INTO PELICULAS (titulo, anio, clasificacion, duracion, genero, director, 
  'tt0088763', '2026-11-01 00:00:00', '2026-12-31 23:59:59');
 
 INSERT INTO FUNCIONES (id_pelicula, id_sala, fecha_hora, precio_entrada) VALUES
-(1, 1, '2026-11-25 18:00:00', 6500.00),
-(1, 3, '2026-11-25 21:30:00', 6500.00),
-(2, 2, '2026-11-26 20:00:00', 6000.00),
-(2, 5, '2026-11-27 19:00:00', 6000.00),
-(3, 4, '2026-11-28 17:00:00', 5500.00),
+(1, 1, '2026-11-30 19:00:00', 6500.00),
+(1, 3, '2026-11-30 21:30:00', 6500.00),
+(2, 2, '2026-12-01 20:00:00', 6000.00),
+(2, 5, '2026-11-30 19:30:00', 6000.00),
+(3, 4, '2026-12-02 19:30:00', 5500.00),
 (3, 6, '2026-12-05 22:00:00', 5500.00);
 
 
