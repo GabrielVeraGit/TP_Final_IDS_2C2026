@@ -44,42 +44,74 @@
             </table>
         </div>
         {% block formulario_backoffice_funciones %}
-        <form action="{{ url_for('backoffice_bp.cambiar_funcion') }}" method="POST">
-                <label>ID funcion:
-                    <select name="id_funcion" required>
-                        <option value="" disabled selected>Seleccione el id_funcion a cambiar...</option>
-                        {% for funcion in funciones %}
-                            <option value="{{funcion.id_funcion}}">{{funcion.id_funcion}}</option>
-                        {% endfor %}
-                    </select>
-                </label>  
-                <label>New ID pelicula:
-                    <input type="number" name="id_pelicula" required>
-                </label>
-                <label>New ID sala:
-                    <select name="id_sala" required>
-                        <option value="" disabled selected>Seleccione el id_sala...</option>
-                        {% for sala in salas %}
-                            <option value="{{sala.id_sala}}">{{sala.id_sala}}</option>
-                        {% endfor %}
-                    </select>
-                </label>                
 
-            <label>New fecha:
-                <input type="date" name="disponible_fecha" required>
-            </label>
+            {% if id_sede and (id_funcion is none) %}
 
-            <label>New hora:
-              <input type="time" name="disponible_hora" required>
-            </label>
+                <form method="GET" action="{{url_for('backoffice_bp.cambiar_funcion')}}">
+                    <label>
+                        ID funcion:
+                        <select name="id_funcion" required>
+                            <option value="" disabled selected>Seleccione el id_funcion a cambiar...</option>
+                            {% for funcion in funciones %}
+                                <option value="{{funcion.id_funcion}}">{{funcion.id_funcion}}</option>
+                            {% endfor %}
+                        </select>
+                    </label>
+                        <input type="hidden" name="info_sede" value="{{id_sede}}|{{ nombre_sede }}">
 
-            <label>New precio entrada:
-              <input type="number" name="precio_entrada" min="1000" required>
-            </label>
-            
-            <button class="verde" type="submit">Actualizar funcion</button>
-        </form>
-        
+                    <button class="verde" type="submit">Siguiente</button>
+                </form>
+
+            {% elif id_sede and id_funcion %}
+
+                <h4>ID funcion: {{id_funcion}}</h4>
+
+                {% if todo %}
+                    <form action="{{ url_for('backoffice_bp.cambiar_funcion') }}" method="POST">
+                        <label>New ID pelicula:
+                            <input type="number" name="id_pelicula" required>
+                        </label>
+                        <label>New ID sala:
+                            <select name="id_sala" required>
+                                <option value="" disabled selected>Seleccione el id_sala...</option>
+                                {% for sala in salas %}
+                                    <option value="{{sala.id_sala}}">{{sala.id_sala}}</option>
+                                {% endfor %}
+                            </select>
+                        </label>                
+
+                        <label>New fecha:
+                            <input type="date" name="disponible_fecha" required>
+                        </label>
+
+                        <label>New hora:
+                          <input type="time" name="disponible_hora" required>
+                        </label>
+
+                        <label>New precio entrada:
+                          <input type="number" name="precio_entrada" min="1000" required>
+                        </label>
+
+                        <input type="hidden" name="id_funcion" value="{{ id_funcion }}">
+                        <input type="hidden" name="todo" value="{{ 'True' }}">
+                        <button class="verde" type="submit">Actualizar funcion</button>
+                    </form>
+
+                {% else %}
+                    <form action="{{ url_for('backoffice_bp.cambiar_funcion') }}" method="POST"> 
+
+                        <label>New precio entrada:
+                          <input type="number" name="precio_entrada" min="1000" required>
+                        </label>
+
+                        <input type="hidden" name="id_funcion" value="{{ id_funcion }}">
+                        <input type="hidden" name="todo" value="{{ 'False' }}">
+                        <button class="verde" type="submit">Actualizar funcion</button>
+                    </form>  
+
+                {% endif %}
+            {% endif %}
+
         {% endblock %}
         <form class="en-linea" action="{{ url_for('backoffice_bp.backoffice') }}" method="GET">
             <button type="submit">Regresar</button>
