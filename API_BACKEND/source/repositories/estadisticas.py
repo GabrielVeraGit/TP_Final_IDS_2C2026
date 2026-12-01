@@ -1,6 +1,14 @@
 from source.db import ejecutar_instruccion
 from errors_code import ERROR_SERVIDOR
+from source.repositories import reservas as repo_reservas
 
+def actualizar_pagos_vencidos():
+    error, resultado = repo_reservas.vencer_pagos_pendientes()
+
+    if error:
+        return True, resultado
+
+    return False, None
 
 def obtener_ocupacion_funciones():
     query = """
@@ -29,6 +37,10 @@ def obtener_ocupacion_funciones():
     """
 
     try:
+        error, resultado = actualizar_pagos_vencidos()
+        if error:
+            return True, resultado
+
         return False, ejecutar_instruccion(query)
     except Exception as e:
         return True, ERROR_SERVIDOR["INTERNAL_SERVER_ERROR"](
@@ -38,21 +50,50 @@ def obtener_ocupacion_funciones():
 
 def obtener_ventas_por_genero():
     query = """
+        WITH RECURSIVE generos_pelicula AS (
+            SELECT
+                P.id_pelicula,
+                TRIM(SUBSTRING_INDEX(P.genero, ',', 1)) AS genero,
+                CASE
+                    WHEN P.genero LIKE '%,%'
+                    THEN TRIM(SUBSTRING(P.genero, LOCATE(',', P.genero) + 1))
+                    ELSE ''
+                END AS resto
+            FROM PELICULAS P
+
+            UNION ALL
+
+            SELECT
+                id_pelicula,
+                TRIM(SUBSTRING_INDEX(resto, ',', 1)),
+                CASE
+                    WHEN resto LIKE '%,%'
+                    THEN TRIM(SUBSTRING(resto, LOCATE(',', resto) + 1))
+                    ELSE ''
+                END
+            FROM generos_pelicula
+            WHERE resto <> ''
+        )
         SELECT
-            P.genero,
+            G.genero,
             COALESCE(SUM(R.monto_a_pagar), 0) AS total_ventas,
-            COUNT(R.id_reserva) AS cantidad_reservas,
+            COUNT(DISTINCT R.id_reserva) AS cantidad_reservas,
             COALESCE(SUM(R.cant_entradas), 0) AS entradas_vendidas
-        FROM PELICULAS P
-        INNER JOIN FUNCIONES F ON F.id_pelicula = P.id_pelicula
+        FROM generos_pelicula G
+        INNER JOIN FUNCIONES F
+            ON F.id_pelicula = G.id_pelicula
         LEFT JOIN RESERVAS R
             ON R.id_funcion = F.id_funcion
-            AND R.estado_compra <> 'cancelada'
-        GROUP BY P.genero
+            AND R.estado_pago = 'pagada'
+        GROUP BY G.genero
         ORDER BY total_ventas DESC;
     """
 
     try:
+        error, resultado = actualizar_pagos_vencidos()
+        if error:
+            return True, resultado
+
         return False, ejecutar_instruccion(query)
     except Exception as e:
         return True, ERROR_SERVIDOR["INTERNAL_SERVER_ERROR"](
@@ -88,6 +129,10 @@ def obtener_ocupacion_peliculas():
     """
 
     try:
+        error, resultado = actualizar_pagos_vencidos()
+        if error:
+            return True, resultado
+
         return False, ejecutar_instruccion(query)
     except Exception as e:
         return True, ERROR_SERVIDOR["INTERNAL_SERVER_ERROR"](
@@ -102,13 +147,18 @@ def obtener_ventas_por_horario():
             COALESCE(SUM(R.cant_entradas), 0) AS entradas_vendidas,
             COALESCE(SUM(R.monto_a_pagar), 0) AS total_ventas
         FROM FUNCIONES F
-        INNER JOIN RESERVAS R ON R.id_funcion = F.id_funcion
-        WHERE R.estado_compra <> 'cancelada'
+        INNER JOIN RESERVAS R
+            ON R.id_funcion = F.id_funcion
+            AND R.estado_pago = 'pagada'
         GROUP BY HOUR(F.fecha_hora)
         ORDER BY entradas_vendidas DESC;
     """
 
     try:
+        error, resultado = actualizar_pagos_vencidos()
+        if error:
+            return True, resultado
+
         return False, ejecutar_instruccion(query)
     except Exception as e:
         return True, ERROR_SERVIDOR["INTERNAL_SERVER_ERROR"](
@@ -139,6 +189,10 @@ def obtener_estadisticas_cancelaciones():
     """
 
     try:
+        error, resultado = actualizar_pagos_vencidos()
+        if error:
+            return True, resultado
+
         return False, ejecutar_instruccion(query)
     except Exception as e:
         return True, ERROR_SERVIDOR["INTERNAL_SERVER_ERROR"](
