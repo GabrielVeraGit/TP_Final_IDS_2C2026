@@ -84,16 +84,18 @@ def verificar_cambios_permitidos(actual:dict, datos:dict):
     return False, None
 
 def modificar_funcion(id_funcion:int, datos:dict):
+    error, actual = obtener_funcion(id_funcion)
+    if error:
+        return True, actual
     if len(datos) != 1:
-        error, actual = obtener_funcion(id_funcion)
-        if error:
-            return True, actual
         error, resultado = verificar_cambios_permitidos(actual, datos)
         if error:
             return True, resultado
         error, resultado = verificar_reglas_funcion(datos, id_funcion)
         if error:
             return True, resultado
+    elif actual["fecha_hora"] <= datetime.now():
+        return True, ERROR_CLIENTE["CONFLICT"]("La funcion ya comenzo, no se puede modificar")
     return repo.actualizar_funcion(id_funcion, datos)
 
 def eliminar_funcion(id_funcion:int):
