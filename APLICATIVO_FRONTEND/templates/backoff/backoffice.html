@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% block titulo %}Back Office{% endblock %}
+{% block contenido %}
+
+<section>
+    <h1>Usuario</h1>
+        <div class="caja">
+            <h2>Nuevo admin</h2>
+            <p class="gris">Otorgar permisos de gestión a otro usuario, a traves de agregar un email de administrador</p>
+            <a href="{{ url_for('backoffice_bp.new_admin') }}" class="boton gris-b">Agregar nuevo email </a>
+        </div>
+
+    <h1>Reserva</h1>
+        <div class="caja">
+            <h2>Ingreso Us.</h2>
+            <p class="gris">Registrar ingreso de espectadores y validar entradas</p>
+            <a href="{{ url_for('reserva_bp.usar', qr_id='none') }}" class="boton gris-b">CHECK-IN</a>
+        </div>
+
+        <div class="caja">
+            <h2>Listado de reservas</h2>
+            <p class="gris">Consultar todas las reservas y filtrarlas por usuario, funcion, estado, fecha o QR</p>
+            <a href="{{ url_for('admin_reservas_bp.listar_reservas') }}" class="boton gris-b">Ver reservas</a>
+        </div>
+
+    <h1>Peliculas</h1>
+        <div class="caja">
+            <h3>Agregar peliculas</h3>
+            <p class="gris">Cargar nuevos titulos al catálogo</p>
+            <a href="{{ url_for('backoffice_bp.agregar_pelicula') }}" class="boton gris-b">Ir a agregar</a>
+        </div>
+        <div class="caja">
+            <h3>Eliminar pelicula</h3>
+            <p class="gris">Quitar permanentemente una pelicula del sistema</p>
+            <a href="{{ url_for('backoffice_bp.eliminar_pelicula') }}" class="boton gris-b">Ir a eliminar</a>
+        </div>
+        <div class="caja">
+            <h3>Disponibilidad</h3>
+            <p class="gris">Cambia las fechas que estara disponible un titulo</p>
+            <a href="{{ url_for('backoffice_bp.disponibilidad_pelicula') }}" class="boton gris-b">Cambiar fechas</a>
+        </div>
+
+    <h1>Salas</h1>
+        <div class="caja">
+            <h3>Agregar sala</h3>
+            <p class="gris">Cargar nueva sala de proyeccion al sistema</p>
+            <a href="{{ url_for('backoffice_bp.agregar_sala') }}" class="boton gris-b">Ir a agregar</a>
+        </div>
+
+        <div class="caja">
+            <h3>Cambiar sala</h3>
+            <p class="gris">Cambia los campos del registro de una sala</p>
+            <a href="{{ url_for('backoffice_bp.cambiar_sala') }}" class="boton gris-b">Cambiar campos</a>
+        </div>
+        <div class="caja">
+            <h3>Eliminar sala</h3>
+            <p class="gris">Elimina permanentemente el registro del sistema</p>
+            <a href="{{ url_for('backoffice_bp.eliminar_sala') }}" class="boton gris-b">Ir a eliminar</a>
+        </div>
+    
+    <h1>Sedes</h1>
+        <div class="caja">
+            <h3>Agregar sede</h3>
+            <p class="gris">Cargar nueva sede al sistema</p>
+            <a href="{{ url_for('backoffice_bp.agregar_sede') }}" class="boton gris-b">Ir a agregar</a>
+        </div>
+        <div class="caja">
+            <h3>Cambiar sede</h3>
+            <p class="gris">Cambia los campos del registro de una sede</p>
+            <a href="{{ url_for('backoffice_bp.cambiar_sede') }}" class="boton gris-b">Cambiar campos</a>
+        </div>
+        <div class="caja">
+            <h3>Eliminar sede</h3>
+            <p class="gris">Elimina permanentemente el registro del sistema</p>
+            <a href="{{ url_for('backoffice_bp.eliminar_sede') }}" class="boton gris-b">Ir a eliminar</a>
+        </div>
+
+    <h1>Funciones</h1>
+        <div class="caja">
+            <h3>Agregar funciones</h3>
+            <p class="gris">Cargar nueva funcion al sistema</p>
+            <a href="{{ url_for('backoffice_bp.agregar_funcion') }}" class="boton gris-b">Ir a agregar</a>
+        </div>
+
+        <div class="caja">
+            <h3>Cambiar funciones</h3>
+            <p class="gris">Cambia los campos del registro de una funcion</p>
+            <a href="{{ url_for('backoffice_bp.cambiar_funcion') }}" class="boton gris-b">Cambiar campos</a>
+        </div>
+
+        <div class="caja">
+            <h3>Eliminar funciones</h3>
+            <p class="gris">Elimina permanentemente el registro del sistema</p>
+            <a href="{{ url_for('backoffice_bp.eliminar_funcion') }}" class="boton gris-b">Ir a eliminar</a>
+        </div>
+
+
+</section>
+
+
+
+{% endblock %}

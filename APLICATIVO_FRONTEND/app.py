@@ -60,10 +60,12 @@ def index():
 
 @app.context_processor
 def inyectar_seccion():
-    seccion = "cartelera"
+    seccion = ""
     if request.path == "/cine_paradiso":
         seccion = "inicio"
-    elif request.path.startswith("/cine_paradiso/backoffice") or request.path.startswith("/cine_paradiso/admin/reservas") or request.path.endswith("/new_admin") or request.path.endswith("/usar"):
+        
+    elif (request.path.startswith("/cine_paradiso/backoffice") or request.path.startswith("/cine_paradiso/admin/reservas")
+          or request.path.endswith("/usar")):
         seccion = "backoffice"
     elif (request.path.startswith("/cine_paradiso/mis-reservas")
           or request.path.startswith("/cine_paradiso/comprar")
