@@ -28,7 +28,7 @@ def new_admin():
         if error:
             return utils.manejar_error(respuesta, codigo, url_for('backoffice_bp.new_admin'))
 
-        flash(f"Nuevo email admin {request_json["new_email"]} registrado!")
+        flash(f"Nuevo email admin {request_json['new_email']} registrado!")
         return redirect(url_for('backoffice_bp.new_admin'))
     else:
         return render_template('backoff/new_admin.html')
@@ -45,12 +45,13 @@ def agregar_pelicula():
         peli_a_agregar["titulo"]=request.form.get("titulo")#form tipo post
         peli_a_agregar["anio"]=request.form.get("anio")
         peli_a_agregar["disponible_desde"]=request.form.get("disponible_desde")
-        peli_a_agregar["disponible_hasta"]=f"{request.form.get("disponible_hasta")} 23:59:59"
+        peli_a_agregar["disponible_hasta"]=f"{request.form.get('disponible_hasta')} 23:59:59"
 
         error, respuesta, codigo = utils.llamar("POST", f"/peliculas",datos=peli_a_agregar)
         if error:
             return utils.manejar_error(respuesta, codigo, url_for('backoffice_bp.agregar_pelicula'))
-        flash(f"Pelicula {peli_a_agregar["titulo"]} ({peli_a_agregar["anio"]}) fue agregada, EXITO!")
+
+        flash(f"Pelicula {peli_a_agregar['titulo']} ({peli_a_agregar['anio']}) fue agregada, EXITO!")
         return render_template('backoff/agregar_pelicula.html')
 
     
@@ -74,9 +75,9 @@ def disponibilidad_pelicula():
         peli_cambios={}
         peli_cambios["id_pelicula"]=request.form.get("id_pelicula")#form tipo post
         peli_cambios["disponible_desde"]=request.form.get("disponible_desde")
-        peli_cambios["disponible_hasta"]=f"{request.form.get("disponible_hasta")} 23:59:59"
+        peli_cambios["disponible_hasta"]=f"{request.form.get('disponible_hasta')} 23:59:59"
 
-        error, resultado, codigo = utils.llamar("PUT", f"/peliculas/{peli_cambios["id_pelicula"]}", datos=peli_cambios)
+        error, resultado, codigo = utils.llamar("PUT", f"/peliculas/{peli_cambios['id_pelicula']}", datos=peli_cambios)
         if error:
             return utils.manejar_error(resultado, codigo, url_for('backoffice_bp.disponibilidad_pelicula'))
         
@@ -122,7 +123,7 @@ def agregar_sala():
     if request.method == "POST":
         new_sala={
             "id_sede":request.form.get("id_sede"),
-            "numero":f"Sala {request.form.get("numero")}",
+            "numero":f"Sala {request.form.get('numero')}",
             "capacidad":request.form.get("capacidad")
         }
         error, respuesta, codigo = utils.llamar("POST", f"/salas", datos=new_sala)
@@ -155,11 +156,11 @@ def cambiar_sala():
     if request.method == "POST":
         cambio_sala={
                     "id_sede":request.form.get("id_sede"),
-                    "numero":f"Sala {request.form.get("numero")}",
+                    "numero":f"Sala {request.form.get('numero')}",
                     "capacidad":request.form.get("capacidad"),
                     "id_sala":request.form.get("id_sala")
                 }
-        error, respuesta, codigo = utils.llamar("PUT", f"/salas/{cambio_sala["id_sala"]}", datos=cambio_sala)
+        error, respuesta, codigo = utils.llamar("PUT", f"/salas/{cambio_sala['id_sala']}", datos=cambio_sala)
         if error:
             return utils.manejar_error(respuesta, codigo, url_for('backoffice_bp.cambiar_sala'))
         flash("Cambio de sala registrada EXITO!")
@@ -193,7 +194,7 @@ def eliminar_sala():
         sala_eliminada={
                     "id_sala":request.form.get("id_sala")
                 }
-        error, respuesta, codigo = utils.llamar("DELETE", f"/salas/{sala_eliminada["id_sala"]}")
+        error, respuesta, codigo = utils.llamar("DELETE", f"/salas/{sala_eliminada['id_sala']}")
         if error:
             return utils.manejar_error(respuesta, codigo, url_for('backoffice_bp.eliminar_sala'))
         flash("Eliminacion de sala EXITO!")
@@ -292,7 +293,7 @@ def agregar_funcion():
         new_funcion={
             "id_sala":request.form.get("id_sala"),
             "id_pelicula":request.form.get("id_pelicula"),
-            "fecha_hora":f"{request.form.get("disponible_fecha")} {request.form.get("disponible_hora")}:00",
+            "fecha_hora":f"{request.form.get('disponible_fecha')} {request.form.get('disponible_hora')}:00",
             "precio_entrada":request.form.get("precio_entrada")
         }
         error, resultado, codigo = utils.llamar("POST", "/funciones", datos=new_funcion)
