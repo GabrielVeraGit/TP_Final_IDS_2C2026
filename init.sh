@@ -1,11 +1,11 @@
 #!/bin/bash
 func_menu(){
-    echo "Crear Entornos Virtuales e Instalar dependencias ------- 1  (API & APLICATIVO)"
-    echo "Crear .env e ingresar las variables de entorno --------- 2  (API & APLICATIVO)"
-    echo "Crear Estructura_General de la DB MySQL ---------------- 3  (API)"
-    echo "ELIMINAR Estructura de la DB MySQL --------------------- 4  (API)"
+    echo "Crear Entornos Virtuales e Instalar dependencias ------- 1  "
+    echo "Crear .env e ingresar las variables de entorno --------- 2  "
+    echo "Crear Estructura_General de la DB MySQL ---------------- 3  "
+    echo "ELIMINAR Estructura de la DB MySQL --------------------- 4  "
     echo "Lanzar API & APLICATIVO -------------------------------- 5  "
-    echo "Salir -------------------------------------------------- 0"
+    echo "Salir -------------------------------------------------- 0  "
 }
 
 instalar_dependencias(){
@@ -95,6 +95,37 @@ crear_ingresar_env(){
                 echo "La duracion debe ser solo numeros, expresion en minutos"
             fi
         done
+        
+
+        echo "Inicializando las variables .env de la Base de Datos"
+        list_apis=("OMDB_API_KEY=" "GEMINI_API_KEY=" "DEEPL_API_KEY=")
+        keys_apis=()
+        echo ""
+        echo "---------- Ingresando las APIs Keys ----------"
+        echo ""
+        for (( i = 0; i < ${#list_apis[@]}; i++ ));do
+            se_guardo="no"
+            while [[ "${se_guardo}" == "no" ]];do
+                read -p "${list_apis[$i]}" key_ingresada
+
+                if [[ -z "${key_ingresada}" ]]; then
+                    echo "no puede estar vacía."
+                    continue
+                fi
+
+                echo "API Key ingresada: ${key_ingresada}"
+                read -p "¿Estás seguro de que es correcta? (s/n): " CONFIRMACION
+
+                if [[ "$CONFIRMACION" =~ ^[sS]$ ]]; then
+                    keys_apis+=("${key_ingresada}")
+                    echo "guardada"
+                    echo ""
+                    se_guardo="si"
+                fi
+            done
+        done
+
+
         cp ./.env.back.example ./API_BACKEND/.env
         sed -i "s/DB_USER=tu_usuario_aqui/DB_USER=${db_user}/" ./API_BACKEND/.env
         sed -i "s/DB_PASSWORD=tu_contrasenia_aqui/DB_PASSWORD=${db_password}/" ./API_BACKEND/.env
@@ -102,6 +133,11 @@ crear_ingresar_env(){
         sed -i "s/PASSWORD_REMITENTE=codigo_16_caracteres/PASSWORD_REMITENTE=${pass_remitente}/" ./API_BACKEND/.env
         sed -i "s/BACK_TOKEN_SECRET_KEY=key_super_secreta/BACK_TOKEN_SECRET_KEY=${pass_remitente}/" ./API_BACKEND/.env
         sed -i "s/BACK_TOKEN_DURACION=duracion_minutos/BACK_TOKEN_DURACION=${duracion_token}/" ./API_BACKEND/.env
+
+        for (( i = 0; i < ${#list_apis[@]}; i++ )); do
+            echo "${list_apis[$i]}${keys_apis[$i]}"
+            sed -i "/^${list_apis[$i]}/c\\${list_apis[$i]}${keys_apis[$i]}" ./API_BACKEND/.env
+        done
 
         cp ./.env.front.example ./APLICATIVO_FRONTEND/.env
         sed -i "s/FRONT_SECRET_KEY=key_super_secreta/FRONT_SECRET_KEY=${pass_remitente}/" ./APLICATIVO_FRONTEND/.env
