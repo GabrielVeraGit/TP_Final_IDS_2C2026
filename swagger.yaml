@@ -1,0 +1,2142 @@
+openapi: 3.0.0
+info:
+  title: API de Cine Paradiso
+  description: |
+    API REST para gestionar sedes, salas, películas, funciones y reservas de
+    entradas de Cine Paradiso, con pago simple por QR y estadísticas para el
+    administrador.
+
+    **Autenticación.** Todos los endpoints (salvo `/user/register`, `/user/login`
+    y `GET /api`) requieren estar logueado. El login devuelve un JWT dentro de la
+    cookie `access_token_cookie`, que el cliente HTTP debe reenviar en cada
+    request. Si falta o es inválido, la API responde 401.
+
+    **Roles.** `cliente` y `admin`. El rol `admin` se asigna al registrarse si el
+    email está cargado en `EMAILS_ADMIN`. Cada endpoint indica qué rol lo puede
+    usar.
+
+    **Formatos.**
+    - Fecha y hora en un solo campo: `YYYY-MM-DD HH:MM:SS` (en los requests
+      también se acepta `YYYY-MM-DD HH:MM`, `YYYY-MM-DDTHH:MM` y `YYYY-MM-DD`).
+    - Los importes son decimales (`6500.0`).
+    - Los errores siempre tienen el formato `{"errors": [{code, message, level, description}]}`.
+    - Las respuestas exitosas de creación, modificación y borrado traen la clave
+      `message`.
+  version: 1.0.0
+servers:
+  - url: /api
+    description: Servidor local de desarrollo (todas las rutas llevan el prefijo `/api`)
+
+tags:
+  - name: Usuarios
+    description: Registro, login y datos de usuarios
+  - name: Sedes
+    description: ABM de sedes del cine
+  - name: Salas
+    description: ABM de salas de cada sede
+  - name: Películas
+    description: Cartelera, importación desde OMDb y disponibilidad
+  - name: Funciones
+    description: ABM de funciones (película + sala + fecha y hora)
+  - name: Reservas
+    description: Compra, pago con QR, cancelación y uso de entradas
+  - name: Estadísticas
+    description: Dashboards del administrador
+
+security:
+  - cookieAuth: []
+
+paths:
+  # ---------------------------------------------------------------- Usuarios
+  /user/register:
+    post:
+      summary: Registrar un usuario
+      description: |
+        Crea un usuario con rol `cliente`, o `admin` si su email está en
+        `EMAILS_ADMIN`. Solo se permiten los dominios `gmail.com`, `yahoo.com`,
+        `hotmail.com` y `fi.uba.ar`. Envía un mail de bienvenida; si el mail
+        falla, el usuario igual queda registrado.
+      tags:
+        - Usuarios
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UsuarioRegistro'
+      responses:
+        '201':
+          $ref: '#/components/responses/Message201'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /user/login:
+    post:
+      summary: Iniciar sesión
+      description: |
+        Valida las credenciales y devuelve el JWT en la cookie
+        `access_token_cookie` (`Set-Cookie`). El cuerpo es `{"login": true}`.
+      tags:
+        - Usuarios
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Login'
+      responses:
+        '200':
+          description: Sesión iniciada
+          headers:
+            Set-Cookie:
+              description: Cookie `access_token_cookie` con el JWT
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  login:
+                    type: boolean
+                    example: true
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /user/logout:
+    post:
+      summary: Cerrar sesión
+      description: "Elimina la cookie del JWT. El cuerpo es `{\"logout\": true}`."
+      tags:
+        - Usuarios
+      responses:
+        '200':
+          description: Sesión cerrada
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  logout:
+                    type: boolean
+                    example: true
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /user/perfil:
+    get:
+      summary: Obtener el perfil del cliente logueado
+      description: |
+        Solo `cliente` (un admin recibe 403; el front usa esto para saber el
+        rol). Devuelve los datos del usuario, un resumen de consumos y las
+        películas vistas.
+      tags:
+        - Usuarios
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Perfil'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /users:
+    get:
+      summary: Listar usuarios
+      description: Solo `admin`. No incluye las contraseñas.
+      tags:
+        - Usuarios
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  registros:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Usuario'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /emails-admin:
+    post:
+      summary: Promover un email a administrador
+      description: |
+        Solo `admin`. Pide la contraseña del admin que realiza la acción para
+        confirmar (si es incorrecta responde 403, sin cerrar la sesión). Agrega
+        `new_email` a `EMAILS_ADMIN` y, si ya existe un usuario con ese email,
+        lo pasa a rol `admin`.
+      tags:
+        - Usuarios
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NuevoEmailAdmin'
+      responses:
+        '201':
+          $ref: '#/components/responses/Message201'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  # ------------------------------------------------------------------- Sedes
+  /sedes:
+    get:
+      summary: Listar sedes
+      description: Cualquier usuario logueado. Ordenadas por nombre.
+      tags:
+        - Sedes
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Sede'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+    post:
+      summary: Crear una sede
+      description: Solo `admin`.
+      tags:
+        - Sedes
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SedeInput'
+      responses:
+        '201':
+          description: Sede registrada
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: "Sede registrada"
+                  id_sede:
+                    type: integer
+                    example: 4
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /sedes/{id_sede}:
+    parameters:
+      - $ref: '#/components/parameters/IdSede'
+    get:
+      summary: Obtener una sede por ID
+      tags:
+        - Sedes
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Sede'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+    put:
+      summary: Modificar una sede
+      description: Solo `admin`. Reemplaza `nombre` y `direccion`.
+      tags:
+        - Sedes
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SedeInput'
+      responses:
+        '200':
+          $ref: '#/components/responses/Message200'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+    delete:
+      summary: Eliminar una sede
+      description: |
+        Solo `admin`. Si la sede tiene funciones programadas responde 409.
+      tags:
+        - Sedes
+      responses:
+        '200':
+          $ref: '#/components/responses/Message200'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  # ------------------------------------------------------------------- Salas
+  /salas:
+    get:
+      summary: Listar salas
+      description: Cualquier usuario logueado. Se puede filtrar por sede.
+      tags:
+        - Salas
+      parameters:
+        - $ref: '#/components/parameters/IdSedeFilter'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Sala'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+    post:
+      summary: Crear una sala
+      description: |
+        Solo `admin`. La sede debe existir y no puede repetirse el `numero`
+        dentro de la misma sede.
+      tags:
+        - Salas
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SalaInput'
+      responses:
+        '201':
+          description: Sala registrada
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: "Sala registrada"
+                  id_sala:
+                    type: integer
+                    example: 7
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /salas/{id_sala}:
+    parameters:
+      - $ref: '#/components/parameters/IdSala'
+    get:
+      summary: Obtener una sala por ID
+      tags:
+        - Salas
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Sala'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+    put:
+      summary: Modificar una sala
+      description: |
+        Solo `admin`. Responde 409 si el `numero` ya existe en la sede o si hay
+        funciones futuras con más entradas vendidas que la nueva capacidad.
+      tags:
+        - Salas
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SalaInput'
+      responses:
+        '200':
+          $ref: '#/components/responses/Message200'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+    delete:
+      summary: Eliminar una sala
+      description: Solo `admin`. Si la sala tiene funciones programadas responde 409.
+      tags:
+        - Salas
+      responses:
+        '200':
+          $ref: '#/components/responses/Message200'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  # --------------------------------------------------------------- Películas
+  /peliculas:
+    get:
+      summary: Listar todas las películas
+      description: |
+        Cualquier usuario logueado. Incluye las películas sin funciones o fuera
+        de cartelera. Para ver solo las que tienen funciones futuras usar
+        `/peliculas/cartelera`.
+      tags:
+        - Películas
+      parameters:
+        - $ref: '#/components/parameters/TituloFilter'
+        - $ref: '#/components/parameters/GeneroFilter'
+        - $ref: '#/components/parameters/IdSedeFilter'
+      responses:
+        '200':
+          $ref: '#/components/responses/PeliculasList200'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+    post:
+      summary: Importar una película desde OMDb
+      description: |
+        Solo `admin`. Busca la película en OMDb por título (y año, opcional),
+        traduce la sinopsis con DeepL y la guarda. Responde 404 si OMDb no la
+        encuentra, 409 si ya fue importada y 500 si falla OMDb o DeepL.
+      tags:
+        - Películas
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PeliculaImportar'
+      responses:
+        '201':
+          description: Película importada
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: "Pelicula importada"
+                  id_pelicula:
+                    type: integer
+                    example: 4
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /peliculas/cartelera:
+    get:
+      summary: Listar la cartelera
+      description: |
+        Cualquier usuario logueado. Devuelve las películas que tienen al menos
+        una función futura. Los filtros se pueden combinar.
+      tags:
+        - Películas
+      parameters:
+        - $ref: '#/components/parameters/TituloFilter'
+        - $ref: '#/components/parameters/GeneroFilter'
+        - $ref: '#/components/parameters/IdSedeFilter'
+      responses:
+        '200':
+          $ref: '#/components/responses/PeliculasList200'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /peliculas/{id_pelicula}:
+    parameters:
+      - $ref: '#/components/parameters/IdPelicula'
+    get:
+      summary: Obtener una película por ID
+      tags:
+        - Películas
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Pelicula'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+    put:
+      summary: Modificar la disponibilidad de una película
+      description: |
+        Solo `admin`. Cambia el rango `disponible_desde` / `disponible_hasta`
+        (ambos opcionales; omitirlos o enviar vacío los deja sin límite).
+        Responde 409 si hay funciones futuras fuera del nuevo rango.
+      tags:
+        - Películas
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PeliculaDisponibilidad'
+      responses:
+        '200':
+          $ref: '#/components/responses/Message200'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+    delete:
+      summary: Eliminar una película
+      description: |
+        Solo `admin`. Si la película tiene funciones programadas responde 409
+        (en ese caso se la saca de cartelera modificando su disponibilidad).
+      tags:
+        - Películas
+      responses:
+        '200':
+          $ref: '#/components/responses/Message200'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /buscar_pelicula:
+    get:
+      summary: Buscar una película por descripción
+      description: |
+        Solo `admin`. Gemini deduce el título original y el año a partir de una
+        descripción libre, y se consulta OMDb. Devuelve los datos de la película
+        **sin guardarla** (los campos `disponible_*` vienen vacíos); para guardarla
+        se usa `POST /peliculas`.
+
+        **Body JSON obligatorio.** Aunque es un GET, la API lee la descripción del
+        body (OpenAPI 3.0 no permite `requestBody` en GET, por eso se documenta
+        acá):
+
+        ```json
+        {"descripcion": "película de un hacker que descubre que vive en una simulación"}
+        ```
+
+        `descripcion`: texto de hasta 200 caracteres. Si falta o el body no es
+        JSON responde 415 o 400.
+      tags:
+        - Películas
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Pelicula'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  # ---------------------------------------------------------------- Funciones
+  /funciones:
+    get:
+      summary: Listar funciones
+      description: |
+        Cualquier usuario logueado. Sin `desde` solo se listan las funciones que
+        todavía no empezaron. Incluye entradas vendidas y disponibles (las
+        reservas canceladas o vencidas no ocupan lugar). Ordenadas por fecha.
+        Si `hasta` es solo una fecha (`YYYY-MM-DD`) se incluye el día completo.
+      tags:
+        - Funciones
+      parameters:
+        - $ref: '#/components/parameters/IdPeliculaFilter'
+        - $ref: '#/components/parameters/IdSedeFilter'
+        - $ref: '#/components/parameters/IdSalaFilter'
+        - $ref: '#/components/parameters/Desde'
+        - $ref: '#/components/parameters/Hasta'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Funcion'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+    post:
+      summary: Crear una función
+      description: |
+        Solo `admin`. Todos los campos son obligatorios. Reglas: la película y la
+        sala deben existir (404), la fecha debe ser futura y estar dentro de la
+        disponibilidad de la película (422), y la sala no puede tener otra
+        función superpuesta ni a menos de 15 minutos de limpieza (409). Si la
+        película no tiene duración se asumen 120 minutos.
+      tags:
+        - Funciones
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FuncionCrear'
+      responses:
+        '201':
+          description: Función registrada
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: "Funcion registrada"
+                  id_funcion:
+                    type: integer
+                    example: 7
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /funciones/{id_funcion}:
+    parameters:
+      - $ref: '#/components/parameters/IdFuncion'
+    get:
+      summary: Obtener una función por ID
+      tags:
+        - Funciones
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Funcion'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+    put:
+      summary: Modificar una función
+      description: |
+        Solo `admin`. Responde 404 si la función no existe y 409 si ya empezó.
+        Hay dos formas de usarlo:
+
+        - **Solo `precio_entrada`:** cambia únicamente el precio. Es lo único que
+          se puede hacer cuando la función ya tiene entradas vendidas.
+        - **Los cuatro campos** (`id_pelicula`, `id_sala`, `fecha_hora` y
+          `precio_entrada`): reprograma la función. Responde 409 si tiene
+          entradas vendidas y se intenta cambiar película, sala o fecha (solo se
+          puede el precio). Se vuelven a validar las reglas de creación (404,
+          409, 422).
+      tags:
+        - Funciones
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FuncionModificar'
+      responses:
+        '200':
+          $ref: '#/components/responses/Message200'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+    delete:
+      summary: Eliminar una función
+      description: Solo `admin`. Si tiene entradas vendidas responde 409.
+      tags:
+        - Funciones
+      responses:
+        '200':
+          $ref: '#/components/responses/Message200'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  # ----------------------------------------------------------------- Reservas
+  /reservas:
+    get:
+      summary: Listar reservas
+      description: |
+        El `admin` ve todas las reservas; el `cliente` solo las suyas (el
+        filtro `id_usuario` se fuerza con el del token). Antes de consultar se
+        vencen las reservas con pago pendiente de más de 10 minutos (pasan a
+        `cancelada` / `vencida`). Los filtros `fecha_desde` y `fecha_hasta` se
+        aplican sobre `fecha_de_compra`.
+      tags:
+        - Reservas
+      parameters:
+        - $ref: '#/components/parameters/IdReservaFilter'
+        - $ref: '#/components/parameters/IdFuncionFilter'
+        - $ref: '#/components/parameters/IdUsuarioFilter'
+        - $ref: '#/components/parameters/CantEntradasFilter'
+        - $ref: '#/components/parameters/EstadoCompraFilter'
+        - $ref: '#/components/parameters/FechaDesdeFilter'
+        - $ref: '#/components/parameters/FechaHastaFilter'
+        - $ref: '#/components/parameters/QrFilter'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReservasListResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+    post:
+      summary: Comprar entradas (crear una reserva)
+      description: |
+        Solo `cliente`; el usuario sale del token. Crea la reserva en estado
+        `reservada` con pago `pendiente` y devuelve el `qr_id`. **No envía mail:**
+        el mail con el QR de entrada se manda recién al pagar. Hay
+        `MINUTOS_LIMITE_PAGO` (10) minutos para pagar, pasados los cuales la
+        reserva se cancela y libera el cupo.
+
+        Reglas (422): la función debe existir y no haber empezado, máximo 10
+        entradas por reserva, `cant_entradas` mayor a 0 y no superar los lugares
+        disponibles (el cupo se controla dentro de una transacción).
+      tags:
+        - Reservas
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReservaCrear'
+      responses:
+        '201':
+          description: Reserva registrada, falta el pago
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: "Reserva registrada, falta el pago"
+                  qr_id:
+                    type: string
+                    description: Identificador único de la reserva (se usa en las rutas con QR)
+                    example: "3f2b8c1e-5d7a-4c19-9e2a-1b6f0c8d4a77"
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /reservas/{id_reserva}:
+    get:
+      summary: Obtener una reserva por ID
+      description: |
+        El `admin` ve cualquiera; el `cliente` solo las suyas (si no es suya
+        responde 404). La respuesta trae la reserva dentro de la lista `registros`.
+      tags:
+        - Reservas
+      parameters:
+        - $ref: '#/components/parameters/IdReserva'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReservasListResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /reservas/{qr_id}/qr-pago:
+    get:
+      summary: Obtener el QR de pago de una reserva
+      description: |
+        Solo `cliente`, y solo de sus reservas. Devuelve la URL de pago, los
+        segundos que quedan para pagar y el QR (PNG en base64). Escanear el QR
+        abre la URL del front, que hace `PUT /reservas/{qr_id}/pagar`.
+        Responde 422 si el tiempo venció o la reserva no está `reservada`, y 409
+        si ya está pagada.
+      tags:
+        - Reservas
+      parameters:
+        - $ref: '#/components/parameters/QrId'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QrPago'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /reservas/{qr_id}/pagar:
+    put:
+      summary: Pagar una reserva
+      description: |
+        Solo `cliente`, y solo sus reservas. Marca la reserva como `pagada`,
+        guarda `fecha_pago` y envía el mail con el QR de entrada y el total. Si
+        el mail falla, el pago queda registrado y igual responde 200 avisándolo.
+
+        Errores: 400 si el `qr_id` no existe o no es del cliente; 409 si ya fue
+        pagada; 422 si el tiempo para pagar venció, la reserva está cancelada o
+        la función ya empezó.
+      tags:
+        - Reservas
+      parameters:
+        - $ref: '#/components/parameters/QrId'
+      responses:
+        '200':
+          description: Pago registrado
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: "Pago registrado, revise su bandeja de entrada"
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /reservas/{qr_id}/cancelar:
+    put:
+      summary: Cancelar una reserva
+      description: |
+        Solo `cliente`, y solo sus reservas. Se puede cancelar hasta 2 horas
+        antes de la función; la reserva debe estar `reservada` (422 si ya está
+        cancelada o usada, o si pasó el límite). Libera el cupo.
+      tags:
+        - Reservas
+      parameters:
+        - $ref: '#/components/parameters/QrId'
+      responses:
+        '200':
+          $ref: '#/components/responses/Message200'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /reservas/{qr_id}/usar:
+    put:
+      summary: Validar el QR de entrada (check-in)
+      description: |
+        Solo `admin`. Marca la reserva como `usada` y guarda `fecha_validacion`.
+        Condiciones (422 si no se cumplen): reserva `reservada`, con pago
+        `pagada`, y dentro de la ventana de uso: desde 60 minutos antes hasta 30
+        minutos después del inicio de la función. Responde 400 si el `qr_id` no
+        existe.
+      tags:
+        - Reservas
+      parameters:
+        - $ref: '#/components/parameters/QrId'
+      responses:
+        '200':
+          $ref: '#/components/responses/Message200'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  # ------------------------------------------------------------- Estadísticas
+  /admin/estadisticas/ocupacion:
+    get:
+      summary: Ocupación de cada función
+      description: |
+        Solo `admin`. Por cada función: capacidad de la sala, entradas
+        ocupadas (reservas no canceladas), entradas disponibles y porcentaje de
+        ocupación. Ordenado por fecha.
+      tags:
+        - Estadísticas
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  registros:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/EstadisticaOcupacion'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /admin/estadisticas/ventas-genero:
+    get:
+      summary: Ventas por género de película
+      description: |
+        Solo `admin`. Total vendido, cantidad de reservas y entradas por género,
+        ordenado por total de ventas descendente. No cuenta las reservas
+        canceladas.
+      tags:
+        - Estadísticas
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  registros:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/EstadisticaVentasGenero'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /admin/estadisticas/ocupacion-peliculas:
+    get:
+      summary: Ocupación por película
+      description: |
+        Solo `admin`. Por cada película con funciones: capacidad total sumada de
+        todas sus funciones, entradas ocupadas (reservas no canceladas) y
+        porcentaje de ocupación. Ordenado por porcentaje descendente.
+      tags:
+        - Estadísticas
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  registros:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/EstadisticaOcupacionPelicula'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /admin/estadisticas/ventas-horario:
+    get:
+      summary: Ventas por horario de función
+      description: |
+        Solo `admin`. Entradas vendidas y total vendido agrupados por hora del
+        día (0 a 23) de inicio de la función. No cuenta las reservas canceladas.
+        Ordenado por entradas vendidas descendente.
+      tags:
+        - Estadísticas
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  registros:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/EstadisticaVentasHorario'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /admin/estadisticas/cancelaciones:
+    get:
+      summary: Estadísticas de cancelaciones
+      description: |
+        Solo `admin`. Resumen global de reservas: total, canceladas, entradas
+        canceladas y porcentaje de cancelaciones. `registros` es una lista con
+        un único elemento.
+      tags:
+        - Estadísticas
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  registros:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/EstadisticaCancelaciones'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+components:
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: access_token_cookie
+      description: JWT que devuelve `POST /user/login` en una cookie
+
+  schemas:
+    # ---- Usuarios
+    UsuarioRegistro:
+      type: object
+      required:
+        - nombre
+        - apellido
+        - email
+        - password
+      properties:
+        nombre:
+          type: string
+          description: Solo letras y espacios
+          example: "Juan"
+        apellido:
+          type: string
+          description: Solo letras y espacios
+          example: "Pérez"
+        email:
+          type: string
+          format: email
+          description: Dominios permitidos gmail.com, yahoo.com, hotmail.com y fi.uba.ar
+          example: "juan.perez@gmail.com"
+        password:
+          type: string
+          format: password
+          example: "MiClave123"
+
+    Login:
+      type: object
+      required:
+        - email
+        - password
+      properties:
+        email:
+          type: string
+          format: email
+          example: "juan.perez@gmail.com"
+        password:
+          type: string
+          format: password
+          example: "MiClave123"
+
+    NuevoEmailAdmin:
+      type: object
+      required:
+        - email
+        - password
+        - new_email
+      properties:
+        email:
+          type: string
+          format: email
+          description: Email del admin que realiza la acción
+          example: "admin@fi.uba.ar"
+        password:
+          type: string
+          format: password
+          description: Contraseña del admin que realiza la acción
+          example: "ClaveAdmin123"
+        new_email:
+          type: string
+          format: email
+          description: Email que pasa a ser admin
+          example: "nuevo.admin@gmail.com"
+
+    Usuario:
+      type: object
+      properties:
+        id_usuario:
+          type: integer
+          example: 1
+        nombre:
+          type: string
+          example: "Juan"
+        apellido:
+          type: string
+          example: "Pérez"
+        email:
+          type: string
+          format: email
+          example: "juan.perez@gmail.com"
+        rol:
+          type: string
+          enum:
+            - admin
+            - cliente
+          example: "cliente"
+
+    Perfil:
+      type: object
+      properties:
+        usuario:
+          $ref: '#/components/schemas/Usuario'
+        consumos:
+          type: object
+          description: Resumen de compras no canceladas
+          properties:
+            cantidad_compras:
+              type: integer
+              example: 3
+            entradas_compradas:
+              type: integer
+              example: 7
+            total_gastado:
+              type: number
+              example: 45500.0
+        peliculas_vistas:
+          type: array
+          items:
+            type: object
+            properties:
+              id_pelicula:
+                type: integer
+                example: 2
+              titulo:
+                type: string
+                example: "The Matrix"
+              poster:
+                type: string
+                example: "https://m.media-amazon.com/images/M/MV5BN2NmN2VhMTQtMDNiOS00NDlhLTliMjgtODE2ZTY0ODQyNDRhXkEyXkFqcGc@._V1_SX300.jpg"
+              genero:
+                type: string
+                example: "Action, Sci-Fi"
+              ultima_vez_vista:
+                type: string
+                example: "2026-11-30 21:30:00"
+              veces_vista:
+                type: integer
+                example: 1
+
+    # ---- Sedes y salas
+    Sede:
+      type: object
+      properties:
+        id_sede:
+          type: integer
+          example: 1
+        nombre:
+          type: string
+          example: "Paradiso Centro"
+        direccion:
+          type: string
+          example: "Av. Corrientes 1234, CABA"
+
+    SedeInput:
+      type: object
+      required:
+        - nombre
+        - direccion
+      properties:
+        nombre:
+          type: string
+          maxLength: 50
+          example: "Paradiso Centro"
+        direccion:
+          type: string
+          maxLength: 100
+          example: "Av. Corrientes 1234, CABA"
+
+    Sala:
+      type: object
+      properties:
+        id_sala:
+          type: integer
+          example: 1
+        id_sede:
+          type: integer
+          example: 1
+        sede:
+          type: string
+          description: Nombre de la sede
+          example: "Paradiso Centro"
+        numero:
+          type: string
+          example: "Sala 1"
+        capacidad:
+          type: integer
+          example: 120
+
+    SalaInput:
+      type: object
+      required:
+        - id_sede
+        - numero
+        - capacidad
+      properties:
+        id_sede:
+          type: integer
+          minimum: 1
+          example: 1
+        numero:
+          type: string
+          maxLength: 50
+          description: Único dentro de la sede
+          example: "Sala 1"
+        capacidad:
+          type: integer
+          minimum: 1
+          maximum: 1000
+          example: 120
+
+    # ---- Películas
+    Pelicula:
+      type: object
+      properties:
+        id_pelicula:
+          type: integer
+          description: No viene en `/buscar_pelicula` (la película todavía no se guardó)
+          example: 2
+        titulo:
+          type: string
+          example: "The Matrix"
+        anio:
+          type: integer
+          example: 1999
+        clasificacion:
+          type: string
+          nullable: true
+          example: "R"
+        duracion:
+          type: string
+          nullable: true
+          example: "136 min"
+        genero:
+          type: string
+          nullable: true
+          example: "Action, Sci-Fi"
+        director:
+          type: string
+          nullable: true
+          example: "Lana Wachowski, Lilly Wachowski"
+        actores:
+          type: string
+          nullable: true
+          example: "Keanu Reeves, Laurence Fishburne, Carrie-Anne Moss"
+        sinopsis:
+          type: string
+          nullable: true
+          description: Traducida al español con DeepL al importar
+          example: "Un hacker descubre la verdad sobre su realidad."
+        lenguaje:
+          type: string
+          nullable: true
+          example: "English"
+        poster:
+          type: string
+          nullable: true
+          example: "https://m.media-amazon.com/images/M/MV5BN2NmN2VhMTQtMDNiOS00NDlhLTliMjgtODE2ZTY0ODQyNDRhXkEyXkFqcGc@._V1_SX300.jpg"
+        omdb_id:
+          type: string
+          example: "tt0133093"
+        disponible_desde:
+          type: string
+          nullable: true
+          description: Inicio de la disponibilidad (`null` = sin límite)
+          example: "2026-11-01 00:00:00"
+        disponible_hasta:
+          type: string
+          nullable: true
+          description: Fin de la disponibilidad (`null` = sin límite)
+          example: "2026-12-31 23:59:59"
+
+    PeliculaImportar:
+      type: object
+      required:
+        - titulo
+      properties:
+        titulo:
+          type: string
+          maxLength: 100
+          description: Título a buscar en OMDb
+          example: "The Matrix"
+        anio:
+          type: integer
+          minimum: 1888
+          maximum: 2100
+          description: Año, para desambiguar remakes (opcional)
+          example: 1999
+        disponible_desde:
+          type: string
+          description: Opcional, formato `YYYY-MM-DD HH:MM`
+          example: "2026-11-01 00:00"
+        disponible_hasta:
+          type: string
+          description: Opcional, formato `YYYY-MM-DD HH:MM`. Debe ser posterior a `disponible_desde`
+          example: "2026-12-31 23:59"
+
+    PeliculaDisponibilidad:
+      type: object
+      properties:
+        disponible_desde:
+          type: string
+          description: Opcional, formato `YYYY-MM-DD HH:MM`
+          example: "2026-11-01 00:00"
+        disponible_hasta:
+          type: string
+          description: Opcional, formato `YYYY-MM-DD HH:MM`. Debe ser posterior a `disponible_desde`
+          example: "2026-12-31 23:59"
+
+    BusquedaPelicula:
+      type: object
+      required:
+        - descripcion
+      properties:
+        descripcion:
+          type: string
+          maxLength: 200
+          example: "película de un hacker que descubre que vive en una simulación"
+
+    # ---- Funciones
+    Funcion:
+      type: object
+      properties:
+        id_funcion:
+          type: integer
+          example: 1
+        fecha_hora:
+          type: string
+          example: "2026-12-05 22:00:00"
+        precio_entrada:
+          type: number
+          example: 6500.0
+        id_pelicula:
+          type: integer
+          example: 1
+        titulo:
+          type: string
+          example: "2012"
+        poster:
+          type: string
+          nullable: true
+          example: "https://m.media-amazon.com/images/M/MV5BMTY0MjEyODQzMF5BMl5BanBnXkFtZTcwMTczMjQ4Mg@@._V1_QL75_UX380_CR0,1,380,562_.jpg"
+        duracion:
+          type: string
+          nullable: true
+          example: "158 min"
+        id_sede:
+          type: integer
+          example: 1
+        sede:
+          type: string
+          example: "Paradiso Centro"
+        id_sala:
+          type: integer
+          example: 1
+        sala:
+          type: string
+          example: "Sala 1"
+        capacidad:
+          type: integer
+          example: 120
+        entradas_vendidas:
+          type: integer
+          description: Entradas de reservas no canceladas
+          example: 4
+        entradas_disponibles:
+          type: integer
+          example: 116
+
+    FuncionCrear:
+      type: object
+      required:
+        - id_pelicula
+        - id_sala
+        - fecha_hora
+        - precio_entrada
+      properties:
+        id_pelicula:
+          type: integer
+          minimum: 1
+          example: 1
+        id_sala:
+          type: integer
+          minimum: 1
+          example: 1
+        fecha_hora:
+          type: string
+          description: Debe ser futura. Formato `YYYY-MM-DD HH:MM`
+          example: "2026-12-10 20:00"
+        precio_entrada:
+          type: number
+          minimum: 1
+          example: 6500.0
+
+    FuncionModificar:
+      type: object
+      required:
+        - precio_entrada
+      description: |
+        Enviar solo `precio_entrada`, o los cuatro campos juntos
+        (`id_pelicula`, `id_sala`, `fecha_hora` y `precio_entrada`).
+      properties:
+        id_pelicula:
+          type: integer
+          minimum: 1
+          example: 1
+        id_sala:
+          type: integer
+          minimum: 1
+          example: 1
+        fecha_hora:
+          type: string
+          description: Formato `YYYY-MM-DD HH:MM`
+          example: "2026-12-10 20:00"
+        precio_entrada:
+          type: number
+          minimum: 1
+          example: 7000.0
+
+    # ---- Reservas
+    Reserva:
+      type: object
+      properties:
+        id_reserva:
+          type: integer
+          example: 1
+        id_funcion:
+          type: integer
+          example: 3
+        id_usuario:
+          type: integer
+          example: 2
+        fecha_de_compra:
+          type: string
+          example: "2026-12-01 18:30:00"
+        qr:
+          type: string
+          description: Identificador único de la reserva (`qr_id`)
+          example: "3f2b8c1e-5d7a-4c19-9e2a-1b6f0c8d4a77"
+        estado_compra:
+          type: string
+          enum:
+            - reservada
+            - cancelada
+            - usada
+          example: "reservada"
+        cant_entradas:
+          type: integer
+          example: 2
+        monto_a_pagar:
+          type: number
+          description: "`precio_entrada` de la función por `cant_entradas`"
+          example: 13000.0
+        estado_pago:
+          type: string
+          enum:
+            - pendiente
+            - pagada
+            - vencida
+          example: "pendiente"
+        fecha_pago:
+          type: string
+          nullable: true
+          example: null
+        fecha_cancelacion:
+          type: string
+          nullable: true
+          example: null
+        fecha_validacion:
+          type: string
+          nullable: true
+          example: null
+
+    ReservaCrear:
+      type: object
+      required:
+        - id_funcion
+        - cant_entradas
+      properties:
+        id_funcion:
+          type: integer
+          minimum: 1
+          example: 3
+        cant_entradas:
+          type: integer
+          minimum: 1
+          maximum: 10
+          example: 2
+
+    QrPago:
+      type: object
+      properties:
+        qr_id:
+          type: string
+          example: "3f2b8c1e-5d7a-4c19-9e2a-1b6f0c8d4a77"
+        url_pago:
+          type: string
+          description: URL del front que se abre al escanear el QR
+          example: "http://localhost:5002/cine_paradiso/reservas/3f2b8c1e-5d7a-4c19-9e2a-1b6f0c8d4a77/pagar"
+        segundos_restantes:
+          type: integer
+          description: Segundos que quedan para pagar (0 si ya venció)
+          example: 540
+        qr_base64:
+          type: string
+          description: Imagen PNG del QR codificada en base64
+          example: "iVBORw0KGgoAAAANSUhEUgAA..."
+
+    ReservasListResponse:
+      type: object
+      properties:
+        registros:
+          type: array
+          items:
+            $ref: '#/components/schemas/Reserva'
+
+    # ---- Estadísticas
+    EstadisticaOcupacion:
+      type: object
+      properties:
+        id_funcion:
+          type: integer
+          example: 1
+        pelicula:
+          type: string
+          example: "2012"
+        fecha_hora:
+          type: string
+          example: "2026-12-05 22:00:00"
+        sala:
+          type: string
+          example: "Sala 1"
+        capacidad_total:
+          type: integer
+          example: 120
+        entradas_ocupadas:
+          type: integer
+          example: 30
+        entradas_disponibles:
+          type: integer
+          example: 90
+        porcentaje_ocupacion:
+          type: number
+          example: 25.0
+
+    EstadisticaVentasGenero:
+      type: object
+      properties:
+        genero:
+          type: string
+          description: Texto del género tal como lo trae OMDb (puede ser una lista separada por comas)
+          example: "Action, Sci-Fi"
+        total_ventas:
+          type: number
+          example: 91000.0
+        cantidad_reservas:
+          type: integer
+          example: 8
+        entradas_vendidas:
+          type: number
+          example: 14
+
+    EstadisticaOcupacionPelicula:
+      type: object
+      properties:
+        id_pelicula:
+          type: integer
+          example: 2
+        pelicula:
+          type: string
+          example: "The Matrix"
+        capacidad_total:
+          type: integer
+          description: Suma de las capacidades de las salas de todas sus funciones
+          example: 360
+        entradas_ocupadas:
+          type: integer
+          example: 90
+        porcentaje_ocupacion:
+          type: number
+          example: 25.0
+
+    EstadisticaVentasHorario:
+      type: object
+      properties:
+        hora:
+          type: integer
+          minimum: 0
+          maximum: 23
+          description: Hora de inicio de la función
+          example: 20
+        entradas_vendidas:
+          type: integer
+          example: 42
+        total_ventas:
+          type: number
+          example: 273000.0
+
+    EstadisticaCancelaciones:
+      type: object
+      properties:
+        total_reservas:
+          type: integer
+          example: 50
+        reservas_canceladas:
+          type: integer
+          example: 6
+        entradas_canceladas:
+          type: integer
+          example: 11
+        porcentaje_cancelaciones:
+          type: number
+          example: 12.0
+
+    # ---- Errores
+    Error:
+      type: object
+      properties:
+        code:
+          type: string
+          description: Código del error
+          example: "BAD_REQUEST"
+        message:
+          type: string
+          description: Resumen del error según su código
+          example: "La request contiene sintaxis inválida, parámetros faltantes o datos mal formateados"
+        level:
+          type: string
+          description: Origen del error
+          enum:
+            - ERROR_CLIENT
+            - ERROR_SERVER
+          example: "ERROR_CLIENT"
+        description:
+          type: string
+          description: Detalle de lo que falló
+          example: "El campo 'capacidad' debe ser mayor o igual a 1"
+
+    Errores:
+      type: object
+      properties:
+        errors:
+          type: array
+          items:
+            $ref: '#/components/schemas/Error'
+
+    Message:
+      type: object
+      properties:
+        message:
+          type: string
+          example: "Operacion realizada"
+
+  parameters:
+    IdSede:
+      name: id_sede
+      in: path
+      required: true
+      description: Identificador de la sede
+      schema:
+        type: integer
+        minimum: 1
+      example: 1
+
+    IdSala:
+      name: id_sala
+      in: path
+      required: true
+      description: Identificador de la sala
+      schema:
+        type: integer
+        minimum: 1
+      example: 1
+
+    IdPelicula:
+      name: id_pelicula
+      in: path
+      required: true
+      description: Identificador de la película
+      schema:
+        type: integer
+        minimum: 1
+      example: 1
+
+    IdFuncion:
+      name: id_funcion
+      in: path
+      required: true
+      description: Identificador de la función
+      schema:
+        type: integer
+        minimum: 1
+      example: 1
+
+    IdReserva:
+      name: id_reserva
+      in: path
+      required: true
+      description: Identificador numérico de la reserva
+      schema:
+        type: integer
+        minimum: 1
+      example: 1
+
+    QrId:
+      name: qr_id
+      in: path
+      required: true
+      description: Identificador `qr` de la reserva (el que devuelve `POST /reservas`)
+      schema:
+        type: string
+      example: "3f2b8c1e-5d7a-4c19-9e2a-1b6f0c8d4a77"
+
+    IdSedeFilter:
+      name: id_sede
+      in: query
+      description: Filtrar por sede (entero mayor o igual a 1)
+      schema:
+        type: integer
+        minimum: 1
+      example: 1
+
+    IdPeliculaFilter:
+      name: id_pelicula
+      in: query
+      description: Filtrar por película (entero mayor o igual a 1)
+      schema:
+        type: integer
+        minimum: 1
+      example: 1
+
+    IdSalaFilter:
+      name: id_sala
+      in: query
+      description: Filtrar por sala (entero mayor o igual a 1)
+      schema:
+        type: integer
+        minimum: 1
+      example: 1
+
+    TituloFilter:
+      name: titulo
+      in: query
+      description: Búsqueda parcial por título
+      schema:
+        type: string
+        maxLength: 100
+      example: "matrix"
+
+    GeneroFilter:
+      name: genero
+      in: query
+      description: Búsqueda parcial por género (por ejemplo `Sci-Fi`)
+      schema:
+        type: string
+        maxLength: 50
+      example: "Sci-Fi"
+
+    Desde:
+      name: desde
+      in: query
+      description: |
+        Funciones desde esta fecha y hora inclusive. Si se omite, se usa el
+        momento actual. Formato `YYYY-MM-DD HH:MM` o `YYYY-MM-DD`.
+      schema:
+        type: string
+      example: "2026-12-01 00:00"
+
+    Hasta:
+      name: hasta
+      in: query
+      description: |
+        Funciones hasta esta fecha y hora inclusive. Si es solo una fecha
+        (`YYYY-MM-DD`) incluye el día completo. Debe ser posterior a `desde`.
+      schema:
+        type: string
+      example: "2026-12-31"
+
+    IdReservaFilter:
+      name: id_reserva
+      in: query
+      description: Filtrar por ID de reserva
+      schema:
+        type: integer
+      example: 1
+
+    IdFuncionFilter:
+      name: id_funcion
+      in: query
+      description: Filtrar por función
+      schema:
+        type: integer
+      example: 3
+
+    IdUsuarioFilter:
+      name: id_usuario
+      in: query
+      description: Filtrar por usuario (un cliente siempre ve solo el suyo)
+      schema:
+        type: integer
+      example: 2
+
+    CantEntradasFilter:
+      name: cant_entradas
+      in: query
+      description: Filtrar por cantidad de entradas
+      schema:
+        type: integer
+      example: 2
+
+    EstadoCompraFilter:
+      name: estado_compra
+      in: query
+      description: Filtrar por estado de la reserva
+      schema:
+        type: string
+        enum:
+          - reservada
+          - cancelada
+          - usada
+      example: "reservada"
+
+    FechaDesdeFilter:
+      name: fecha_desde
+      in: query
+      description: Reservas compradas desde esta fecha (formato `YYYY-MM-DD HH:MM`)
+      schema:
+        type: string
+      example: "2026-12-01 00:00"
+
+    FechaHastaFilter:
+      name: fecha_hasta
+      in: query
+      description: Reservas compradas hasta esta fecha. Debe ser posterior a `fecha_desde`
+      schema:
+        type: string
+      example: "2026-12-31 23:59"
+
+    QrFilter:
+      name: qr
+      in: query
+      description: Filtrar por `qr_id`
+      schema:
+        type: string
+      example: "3f2b8c1e-5d7a-4c19-9e2a-1b6f0c8d4a77"
+
+  responses:
+    Message200:
+      description: OK
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Message'
+
+    Message201:
+      description: Creado
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Message'
+
+    PeliculasList200:
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: array
+            items:
+              $ref: '#/components/schemas/Pelicula'
+
+    BadRequest:
+      description: Solicitud inválida (parámetros o campos faltantes o mal formateados)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Errores'
+
+    Unauthorized:
+      description: Sin sesión, token inválido o vencido, o contraseña incorrecta en el login
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Errores'
+
+    Forbidden:
+      description: El rol del usuario no tiene permiso para este endpoint
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Errores'
+
+    NotFound:
+      description: Recurso no encontrado
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Errores'
+
+    Conflict:
+      description: Conflicto con el estado actual de los datos
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Errores'
+
+    UnsupportedMediaType:
+      description: El body no es un JSON válido
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Errores'
+
+    Unprocessable:
+      description: Los datos son válidos pero no cumplen una regla de negocio
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Errores'
+
+    InternalServerError:
+      description: Error interno del servidor
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Errores'
