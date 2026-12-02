@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+
+{% block titulo %}Estadísticas{% endblock %}
+
+{% block contenido %}
+
+<section>
+    <h1>Estadísticas de Cine Paradiso</h1>
+
+    <a href="{{ url_for('backoffice_bp.backoffice') }}"
+       class="boton gris-b">
+        Volver al administrador
+    </a>
+
+    {% for seccion in secciones %}
+        <div class="caja">
+            <h2>{{ seccion.titulo }}</h2>
+
+            {% if seccion.error %}
+                <p class="gris">
+                    No se pudieron cargar los datos:
+                    {{ seccion.error }}
+                </p>
+
+            {% elif seccion.registros %}
+                <div style="overflow-x: auto;">
+                    <table>
+                        <thead>
+                            <tr>
+                                {% for campo in seccion.registros[0].keys() %}
+                                    <th>{{ campo }}</th>
+                                {% endfor %}
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            {% for registro in seccion.registros %}
+                                <tr>
+                                    {% for valor in registro.values() %}
+                                        <td>{{ valor }}</td>
+                                    {% endfor %}
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+            {% else %}
+                <p class="gris">Sin datos disponibles.</p>
+            {% endif %}
+        </div>
+    {% endfor %}
+</section>
+
+{% endblock %}

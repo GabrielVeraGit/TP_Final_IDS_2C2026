@@ -407,3 +407,41 @@ def eliminar_funcion():
             if error:
                 return utils.manejar_error(registros_sedes, codigo, url_for('backoffice_bp.eliminar_funcion'))
             return render_template('backoff/eliminar_funcion.html', sedes=registros_sedes)
+
+        
+@backoffice_bp.route("/backoffice/estadisticas", methods=["GET"])
+def estadisticas():
+    acceso = utils.verificar_sesion("admin")
+    if acceso:
+        return acceso
+
+    endpoints = [
+        ("Ocupación general", "/admin/estadisticas/ocupacion"),
+        ("Ventas por género", "/admin/estadisticas/ventas-genero"),
+        ("Ocupación por película", "/admin/estadisticas/ocupacion-peliculas"),
+        ("Ventas por horario", "/admin/estadisticas/ventas-horario"),
+        ("Cancelaciones", "/admin/estadisticas/cancelaciones")
+    ]
+
+    secciones = []
+
+    for titulo, endpoint in endpoints:
+        error, respuesta, codigo = utils.llamar("GET", endpoint)
+
+        if error:
+            secciones.append({
+                "titulo": titulo,
+                "registros": [],
+                "error": respuesta
+            })
+        else:
+            secciones.append({
+                "titulo": titulo,
+                "registros": respuesta.get("registros", []),
+                "error": None
+            })
+
+    return render_template(
+        "backoff/estadisticas.html",
+        secciones=secciones
+    )
