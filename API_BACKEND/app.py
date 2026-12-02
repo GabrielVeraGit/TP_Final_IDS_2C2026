@@ -16,7 +16,7 @@ from source.routes.reservas import reserva_bp
 from source.routes.estadisticas import estadistica_bp
 
 from errors_code import ERROR_CLIENTE, ERROR_SERVIDOR
-from source.auth import verificar_api_key
+
 
 load_dotenv()
 
@@ -49,8 +49,7 @@ app.register_blueprint(sala_bp,     url_prefix="/api")
 app.register_blueprint(reserva_bp,  url_prefix="/api")
 app.register_blueprint(estadistica_bp, url_prefix="/api")
 
-#Api externa
-#app.before_request(verificar_api_key)
+
     
 @app.errorhandler(HTTPException)
 def manejar_error_http(error:HTTPException):

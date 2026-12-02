@@ -9,7 +9,7 @@ from source.routes.reservas import reserva_bp
 from source.routes.backoffice import backoffice_bp
 from source.routes.admin_reservas import admin_reservas_bp
 #from source.admin import admin_bp
-#saquen el # cuando hayan creado el archivo y su bp!
+
 
 load_dotenv()
 

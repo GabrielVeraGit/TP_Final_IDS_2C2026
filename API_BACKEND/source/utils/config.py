@@ -2,8 +2,7 @@ import os
 from dotenv import load_dotenv
 
 load_dotenv()
-#Clave compartida entre el aplicativo front y la API
-API_KEY = os.getenv("API_KEY", "")
+
 
 OMDB_API_KEY = os.getenv("OMDB_API_KEY", "")
 OMDB_URL = "https://www.omdbapi.com/"
