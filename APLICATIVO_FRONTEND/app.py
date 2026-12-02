@@ -6,6 +6,8 @@ from source.config import SEDES
 from source.routes.users import user_bp
 from source.routes.peliculas import pelicula_bp
 from source.routes.reservas import reserva_bp
+from source.routes.backoffice import backoffice_bp
+from source.routes.admin_reservas import admin_reservas_bp
 #from source.admin import admin_bp
 #saquen el # cuando hayan creado el archivo y su bp!
 
@@ -17,6 +19,8 @@ app.secret_key = os.getenv("FRONT_SECRET_KEY", "clave_del_aplicativo_tp")
 app.register_blueprint(user_bp, url_prefix="/cine_paradiso")
 app.register_blueprint(pelicula_bp, url_prefix="/cine_paradiso")
 app.register_blueprint(reserva_bp, url_prefix="/cine_paradiso")
+app.register_blueprint(backoffice_bp, url_prefix="/cine_paradiso")
+app.register_blueprint(admin_reservas_bp, url_prefix="/cine_paradiso")
 
 #lo mismo aca
 app.add_template_filter(formato.filtro_fecha, "fecha")
@@ -32,28 +36,43 @@ def index():
     redireccion = utils.verificar_sesion()
     if redireccion:
         return redireccion
-    params = utils.tomar_campos(request.args, ("titulo", "genero"))
-    error, peliculas, codigo = utils.llamar("GET", "/peliculas/cartelera", params=params)
+    params = utils.tomar_campos(request.args, ("titulo", "genero", "id_sede"))
+    error, todas, codigo = utils.llamar("GET", "/peliculas/cartelera")
     if error:
-        flash(peliculas, "error")
+        flash(todas, "error")
+        todas = []
         peliculas = []
-    return render_template("index.html", peliculas=peliculas, filtros=params)
+    elif params:
+        error, peliculas, codigo = utils.llamar("GET", "/peliculas/cartelera", params=params)
+        if error:
+            flash(peliculas, "error")
+            peliculas = []
+    else:
+        peliculas = todas
+    generos = utils.generos_disponibles(todas)
+    error, sedes, codigo = utils.llamar("GET", "/sedes")
+    if error:
+        flash(sedes, "error")
+        sedes = []
+    return render_template("index.html", peliculas=peliculas, filtros=params, sedes=sedes, generos=generos)
 
 
 
 @app.context_processor
 def inyectar_seccion():
-    seccion = "cartelera"
+    seccion = ""
     if request.path == "/cine_paradiso":
         seccion = "inicio"
-    elif request.path.startswith("/cine_paradiso/admin"):
-        seccion = "admin"
-    elif request.path.endswith("/usar"):
-        seccion = "checkin"
-    elif request.path.startswith("/cine_paradiso/mis-reservas") or request.path.startswith("/cine_paradiso/comprar") or request.path.endswith("/cine_paradiso/cancelar"):
+        
+    elif (request.path.startswith("/cine_paradiso/backoffice") or request.path.startswith("/cine_paradiso/admin/reservas")
+          or request.path.endswith("/usar")):
+        seccion = "backoffice"
+    elif (request.path.startswith("/cine_paradiso/mis-reservas")
+          or request.path.startswith("/cine_paradiso/comprar")
+          or request.path.endswith("/pago")
+          or request.path.endswith("/pagar")
+          or request.path.endswith("/cine_paradiso/cancelar")):
         seccion = "reservas"
-    elif request.path.startswith("/cine_paradiso/perfil"):
-        seccion = "perfil"
     return dict(seccion=seccion, sedes_cine=SEDES)
 
 if __name__ == "__main__":

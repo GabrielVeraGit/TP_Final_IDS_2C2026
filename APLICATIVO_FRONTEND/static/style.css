@@ -152,9 +152,32 @@ footer { background: var(--tarjeta); border-top: 1px solid var(--borde); color: 
     .formulario { max-width: 100%; }
     table.apilable, table.apilable tbody, table.apilable tr, table.apilable td { display: block; width: 100%; }
     table.apilable thead { display: none; }
+    table.apilable tr.cabecera { display: none; }
     table.apilable { background: none; }
     table.apilable tr { background: var(--tarjeta); border: 1px solid var(--borde); border-radius: 8px; margin-bottom: 10px; }
     table.apilable td { border: none; border-bottom: 1px solid var(--borde); display: flex; justify-content: space-between; gap: 10px; text-align: right; overflow-wrap: anywhere; }
     table.apilable td::before { content: attr(data-label); font-weight: bold; color: var(--gris); text-align: left; flex-shrink: 0; }
     table.apilable td:last-child { border-bottom: none; }
+}
+
+/* pago */
+.centrado { text-align: center; max-width: 420px; }
+.qr { display: block; width: 220px; max-width: 100%; margin: 10px auto; background: #fff; padding: 8px; border-radius: 6px; }
+
+/*backoffice*/
+.miniatura_tabla {
+    width: 60px;         
+    height: 80px;         
+    object-fit: cover;    
+    border-radius: 4px; 
+    margin: 0 auto;  
+  }
+.tabla_XY_scroll { 
+    overflow-x: auto; 
+    max-height: 85vh;
+    overflow-y: auto;}
+.tabla_XY_scroll thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2; /* Para que quede por encima del contenido al scrollear */
 }

@@ -50,3 +50,70 @@ if (cantidad) {
         document.getElementById("total-final").textContent = "$ " + texto;
     });
 }
+
+// en el pago, cuenta regresiva hasta que vence el QR 
+var cuenta = document.getElementById("cuenta");
+if (cuenta) {
+    var restantes = parseInt(cuenta.getAttribute("data-segundos"));
+    var reloj = setInterval(function () {
+        restantes = restantes - 1;
+        if (restantes <= 0) {
+            clearInterval(reloj);
+            location.reload();
+            return;
+        }
+        var minutos = Math.floor(restantes / 60);
+        var segundos = restantes % 60;
+        if (segundos < 10) {
+            segundos = "0" + segundos;
+        }
+        cuenta.textContent = minutos + ":" + segundos;
+    }, 1000);
+}
+
+var selectores = document.querySelectorAll('input[type="date"], input[type="time"]');//solo ingresan la fecha o hora por calendario o reloj
+
+for (var i = 0; i < selectores.length; i++) {
+    selectores[i].style.cursor = "pointer";
+
+    selectores[i].onclick = function () {
+        this.showPicker();
+    };
+
+    selectores[i].onkeydown = function () {
+        return false;
+    };
+}
+
+//Para agregar funciones backoffice
+//guardar las etiquetas a vigilar
+const sede_seleccionada  = document.getElementById("sede_seleccionada");
+const div_contenedor_salas = document.getElementById("div_contenedor_salas");
+const sala_seleccionada = document.getElementById("sala_seleccionada");
+const div_contenedor_peliculas = document.getElementById("div_contenedor_peliculas");
+sede_seleccionada.addEventListener("change", function()//atento a los cambios 
+{
+    const sede_id = sede_seleccionada.value;
+    div_contenedor_salas.hidden = false;
+    sala_seleccionada.value = "";
+
+        // Obtenemos todas las opciones dentro del sel
+    const todas_salas_id = sala_seleccionada.querySelectorAll("option");
+
+    todas_salas_id.forEach(function(opcion) {
+        // Ignoramos la primera opción ("Selecciona una sala...") porque no tiene data-sede
+        if (opcion.value === "") return;
+
+        const sede_id_contenedor = opcion.dataset.sede_id;
+        if (sede_id_contenedor === sede_id) {
+            opcion.hidden = false;
+        } else {
+            opcion.hidden = true;
+        }
+    });
+});
+
+sala_seleccionada.addEventListener("change", function()//atento a los cambios 
+{
+    div_contenedor_peliculas.hidden = false;
+});

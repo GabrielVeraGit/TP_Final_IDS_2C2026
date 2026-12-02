@@ -1,0 +1,88 @@
+
+{% extends "base.html" %}
+{% block titulo %}Reservas - Administrador{% endblock %}
+{% block contenido %}
+
+<h1>Listado de reservas</h1>
+
+<div class="caja">
+    <h2>Filtros</h2>
+
+    <form method="GET" action="{{ url_for('admin_reservas_bp.listar_reservas') }}">
+        <label>ID Reserva:
+            <input type="number" name="id_reserva" min="1" value="{{ filtros.get('id_reserva', '') }}">
+        </label>
+
+        <label>ID Funcion:
+            <input type="number" name="id_funcion" min="1" value="{{ filtros.get('id_funcion', '') }}">
+        </label>
+
+        <label>ID Usuario:
+            <input type="number" name="id_usuario" min="1" value="{{ filtros.get('id_usuario', '') }}">
+        </label>
+
+        <label>Estado de compra:
+            <select name="estado_compra">
+                <option value="">Todos</option>
+                <option value="reservada" {% if filtros.get('estado_compra') == 'reservada' %}selected{% endif %}>Reservada</option>
+                <option value="cancelada" {% if filtros.get('estado_compra') == 'cancelada' %}selected{% endif %}>Cancelada</option>
+                <option value="usada" {% if filtros.get('estado_compra') == 'usada' %}selected{% endif %}>Usada</option>
+            </select>
+        </label>
+
+        <label>Fecha desde:
+            <input type="datetime-local" name="fecha_desde"
+                    step="1"
+                    value="{{ filtros.get('fecha_desde', '') | replace(' ', 'T') }}">
+        </label>
+
+        <label>Fecha hasta:
+            <input type="datetime-local" name="fecha_hasta"
+                    step="1"
+                    value="{{ filtros.get('fecha_hasta', '') | replace(' ', 'T') }}">
+        </label>
+
+        <label>QR:
+            <input type="text" name="qr" value="{{ filtros.get('qr', '') }}">
+        </label>
+
+        <button type="submit">Filtrar</button>
+        <a href="{{ url_for('admin_reservas_bp.listar_reservas') }}">Limpiar filtros</a>
+    </form>
+</div>
+
+{% if reservas %}
+<div class="tabla-scroll">
+    <table class="apilable">
+        <tr class="cabecera">
+            <th>Reserva</th>
+            <th>Funcion</th>
+            <th>Usuario</th>
+            <th>Fecha de compra</th>
+            <th>Entradas</th>
+            <th>Total</th>
+            <th>Estado</th>
+            <th>Pago</th>
+            <th>QR</th>
+        </tr>
+
+        {% for r in reservas %}
+        <tr>
+            <td data-label="Reserva">{{ r.id_reserva }}</td>
+            <td data-label="Funcion">{{ r.id_funcion }}</td>
+            <td data-label="Usuario">{{ r.id_usuario }}</td>
+            <td data-label="Fecha de compra">{{ r.fecha_de_compra }}</td>
+            <td data-label="Entradas">{{ r.cant_entradas }}</td>
+            <td data-label="Total">{{ r.monto_a_pagar | dinero }}</td>
+            <td data-label="Estado">{{ r.estado_compra }}</td>
+            <td data-label="Pago">{{ r.estado_pago }}</td>
+            <td data-label="QR">{{ r.qr }}</td>
+        </tr>
+        {% endfor %}
+    </table>
+</div>
+{% else %}
+<p>No se encontraron reservas.</p>
+{% endif %}
+
+{% endblock %}

@@ -57,12 +57,3 @@ def logout():
     flash("Sesion cerrada", "ok")
     return redirect(url_for("index"))
 
-
-@user_bp.route("/perfil", methods=["GET"])
-def perfil():
-    
-    return redirect(url_for("index"))
-
-@user_bp.route("/admin", methods=["GET"])
-def admin():
-    return redirect(url_for("index"))

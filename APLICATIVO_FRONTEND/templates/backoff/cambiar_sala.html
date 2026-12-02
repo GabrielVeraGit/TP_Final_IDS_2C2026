@@ -1,0 +1,36 @@
+{% extends "backoff/agregar_sala.html" %}
+{% block titulo %}Cambiar sala{% endblock %}
+{% block enlace_enpoint_form_inicial %}{{url_for('backoffice_bp.cambiar_sala')}}{% endblock %}
+{% block formulario_backoffice_salas %}
+    <form action="{{ url_for('backoffice_bp.cambiar_sala') }}" method="POST">
+                <label>ID sala:
+                    <select name="id_sala" required>
+                        <option value="" disabled selected>Seleccione el id_sala...</option>
+                        {% for sala in salas %}
+                            <option value="{{sala.id_sala}}">{{sala.id_sala}}</option>
+                        {% endfor %}
+                    </select>
+                </label>
+                <label>
+                    new id_sede:
+                    <select name="id_sede" required>
+                        <option value="" disabled selected>Seleccione el id_sede...</option>
+                        {% for sede in sedes_ids %}
+                            <option value="{{sede.id_sede}}">{{sede.nombre}} id={{sede.id_sede}}</option>
+                        {% endfor %}
+                    </select>
+                </label>
+
+                <label>New numero
+                    <input type="number" name="numero" min="1" required>
+                </label>
+                <label>New capacidad:
+                    <input type="number" name="capacidad" min="10" max="1000" required>
+                </label>
+                
+                <button class="verde" type="submit">Cambiar sala</button>
+    </form>
+    <form class="en-linea" action="{{ url_for('backoffice_bp.cambiar_sala') }}" method="GET">
+            <button type="submit">Regresar</button>
+    </form>
+{% endblock %}
